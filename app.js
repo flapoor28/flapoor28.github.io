@@ -26,7 +26,8 @@ const quotes = [
   "Nee Chris, ik hoef niet te kotsen...",
   "Dit is niet echt een quote, maar het feit dat je zoveel knoeit met het eten mag niet onbenoemd gelaten worden.",
   "M'n gezicht is bijna dezelfde kleur als m'n gezicht.",
-  "Ik denk dat JA21 qua hypotheek onze voorkeur heeft."
+  "Ik denk dat JA21 qua hypotheek onze voorkeur heeft.",
+  "Zullen we een afspraak maken bij JA21 voor onze hypotheek?\n\"Nee je hebt gelijk\""
 ];
 
 // Correct wachtwoord
@@ -49,7 +50,7 @@ const SEASONS = {
     loginWeather: { snow: 1.2 },
     intro: "Buiten sneeuwt het, binnen brandt de kaars en liggen de kaastengels warm in het bakje. Hang je jas op en kruip lekker bij het raam.",
     footer: "Elke dag open, ook als het sneeuwt",
-    ambient: { label: "Haardvuur", icon: "🔥", toast: "Het haardvuur knispert..." }
+    ambient: null
   },
   spring: {
     name: "Lente",
@@ -342,7 +343,7 @@ const Sound = {
     const len = Math.floor(ctx.sampleRate * seconds);
     const buf = ctx.createBuffer(1, len, ctx.sampleRate);
     const data = buf.getChannelData(0);
-    let last = 0, env = 0;
+    let last = 0;
     for (let i = 0; i < len; i++) {
       const white = Math.random() * 2 - 1;
       if (type === "brown") {
@@ -350,10 +351,6 @@ const Sound = {
         data[i] = last * 3.5;
       } else if (type === "crackle") {
         data[i] = Math.random() < 0.0004 ? white * rand(0.4, 1) : white * 0.015;
-      } else if (type === "fire") {
-        if (Math.random() < 0.00035) env = rand(0.3, 1);
-        data[i] = white * env;
-        env *= 0.992;
       } else {
         data[i] = white;
       }
@@ -389,12 +386,7 @@ const Sound = {
       return g;
     };
 
-    if (SEASON === "winter") {
-      // haardvuur: zacht geruis met knisperende houtjes
-      layer(this.noise(5, "brown"), "lowpass", 380, 0.5);
-      layer(this.noise(6, "fire"), "bandpass", 2200, 0.9, 0.5);
-      layer(this.noise(7, "fire"), "highpass", 3500, 0.35);
-    } else if (SEASON === "summer") {
+    if (SEASON === "summer") {
       // zomeravond: zachte wind en krekels
       layer(this.noise(5, "brown"), "lowpass", 500, 0.12);
       const crickets = [
@@ -616,8 +608,8 @@ const Sound = {
   },
 
   /* ---- Effectjes (alleen als er geluid aan staat) ---- */
-  sfx(name) {
-    if (!this.enabled || !this.ensure()) return;
+  sfx(name, force = false) {
+    if ((!this.enabled && !force) || !this.ensure()) return;
     const { ctx } = this;
     const t = ctx.currentTime;
     if (name === "ding") this.bell(1318, t, 0.22, this.master);
@@ -636,6 +628,38 @@ const Sound = {
     if (name === "sizzle") {
       this.burst(t, 5000, 0.12, 1.6, "highpass");
       for (let i = 0; i < 14; i++) this.burst(t + rand(0, 1.4), rand(3000, 6000), 0.08, 0.03);
+    }
+    if (name === "meow") {
+      const osc = ctx.createOscillator();
+      osc.type = "sawtooth";
+      const p = rand(0.9, 1.15);
+      osc.frequency.setValueAtTime(480 * p, t);
+      osc.frequency.linearRampToValueAtTime(780 * p, t + 0.18);
+      osc.frequency.linearRampToValueAtTime(820 * p, t + 0.3);
+      osc.frequency.exponentialRampToValueAtTime(430 * p, t + 0.7);
+      const vib = ctx.createOscillator(); vib.frequency.value = 7;
+      const vibDepth = ctx.createGain(); vibDepth.gain.value = 12;
+      vib.connect(vibDepth).connect(osc.frequency);
+      const formant = ctx.createBiquadFilter();
+      formant.type = "bandpass"; formant.Q.value = 4;
+      formant.frequency.setValueAtTime(900, t);
+      formant.frequency.linearRampToValueAtTime(1800, t + 0.25);
+      formant.frequency.linearRampToValueAtTime(1000, t + 0.7);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(0.5, t + 0.06);
+      g.gain.setValueAtTime(0.5, t + 0.4);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.75);
+      osc.connect(formant).connect(g).connect(this.master);
+      osc.start(t); vib.start(t); osc.stop(t + 0.8); vib.stop(t + 0.8);
+    }
+    if (name === "chalk") for (let i = 0; i < 3; i++) this.burst(t + i * 0.03, rand(3000, 6000), 0.05, 0.03, "highpass");
+    if (name === "buzz") {
+      const osc = ctx.createOscillator(); osc.type = "square"; osc.frequency.value = 110;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.08, t); g.gain.setValueAtTime(0, t + 0.12);
+      g.gain.setValueAtTime(0.08, t + 0.18); g.gain.setValueAtTime(0, t + 0.3);
+      osc.connect(g).connect(this.master); osc.start(t); osc.stop(t + 0.32);
     }
     if (name === "purr") {
       const osc = ctx.createOscillator();
@@ -838,22 +862,24 @@ function setupTexts() {
   $("#greeting").textContent = `${getGreeting()} mevrouw Tielbeke`;
   $("#heroIntro").textContent = S.intro;
   $("#footerLine").textContent = S.footer;
-  $("#ambientLabel").textContent = S.ambient.label;
-  $("#ambientIcon").textContent = S.ambient.icon;
+  if (S.ambient) {
+    $("#ambientLabel").textContent = S.ambient.label;
+    $("#ambientIcon").textContent = S.ambient.icon;
+  } else {
+    $("#ambientToggle").hidden = true;
+  }
 }
 
 /* ---------- Spulletjes op tafel ---------- */
 function setupTableItems() {
   // Ollie
   const cat = $("#cat");
-  const catLines = ["prrrr", "miauw", "♥", "*kopje*", "prrrrrr", "Ollie is mijn circuskat", "*rekt zich uit*"];
   let catTimer;
   cat.addEventListener("click", () => {
     cat.classList.add("awake");
-    Sound.sfx("purr");
+    Sound.sfx("meow", true);
     const { x, y } = centerOf(cat);
-    floaty(x - 30, y - 50, pick(catLines));
-    setTimeout(() => floaty(x + 10, y - 40, "♥"), 250);
+    floaty(x - 20, y - 50, "Mauw");
     clearTimeout(catTimer);
     catTimer = setTimeout(() => cat.classList.remove("awake"), 2600);
   });
@@ -862,6 +888,15 @@ function setupTableItems() {
   const snack = $("#snack");
   const sticks = [...snack.querySelectorAll(".stengel")];
   const snackLines = ["nom!", "Mmm, kaas!", "Krokant!", "Nog eentje dan...", "Even dippen", "Heerlijk ♥", "Vers uit de frituur!"];
+  const milestones = {
+    10: "Ehh... rustig aan",
+    20: "Wie houdt dit eigenlijk bij? (ik)",
+    30: "Dit is geen snack meer, dit is een levensstijl",
+    50: "De frituur vraagt om pauze",
+    75: "Ik bel de cardioloog alvast even",
+    100: "100 kaastengels! Je krijgt een oorkonde 🏆"
+  };
+  let eatenTotal = Number(localStorage.getItem("flapoorKaastengels") || 0);
   let refilling = false;
   snack.addEventListener("click", () => {
     if (refilling) return;
@@ -871,8 +906,11 @@ function setupTableItems() {
     stick.classList.remove("fresh");
     stick.classList.add("eaten");
     Sound.sfx("crunch");
+    eatenTotal++;
+    localStorage.setItem("flapoorKaastengels", eatenTotal);
     const { x, y } = centerOf(snack);
-    floaty(x, y - 70, pick(snackLines));
+    floaty(x, y - 70, milestones[eatenTotal] || pick(snackLines));
+    if (eatenTotal === 100) confetti(x, y, { count: 40, items: ["🧀", "🏆", "✨"] });
     crumbs(x, y - 20);
 
     if (left.length === 1) {
@@ -908,6 +946,15 @@ function setupTableItems() {
       const { x, y } = centerOf(candle);
       floaty(x, y - 60, "doe een wens ✨");
     }
+  });
+
+  // De oprichter
+  const frame = $("#monkeyFrame");
+  const captions = ["De oprichter", "Werknemer van de maand", "Hoofd kaastengelinkoop", "Hij werkt hier niet echt", "De oprichter"];
+  let capIndex = 0;
+  frame.addEventListener("click", () => {
+    capIndex = (capIndex + 1) % captions.length;
+    frame.querySelector("figcaption").textContent = captions[capIndex];
   });
 
   // Vallende ster als je op de maan klikt
@@ -952,7 +999,7 @@ function setupChorePicker() {
     button.classList.remove("ring"); void button.offsetWidth; button.classList.add("ring");
     ticket.classList.remove("swing"); void ticket.offsetWidth; ticket.classList.add("swing");
     reel.classList.remove("done");
-    Sound.sfx("ding");
+    Sound.sfx("ding", true);
 
     count++;
     localStorage.setItem("flapoorTickets", count);
@@ -987,12 +1034,43 @@ function setupChorePicker() {
 
       reel.classList.add("done");
       button.disabled = false;
-      Sound.sfx("ding");
+      Sound.sfx("ding", true);
       const { x, y } = centerOf(reel);
       confetti(x, y, { count: 24, items: ["🧽", "🧹", "🍽️", "✨", "🫧"] });
-      floaty(x, y - 60, `${randomName} is aan de beurt!`);
+      floaty(x, y - 60, pick([
+        `${randomName} is aan de beurt!`,
+        `${randomName}, de afwas wacht!`,
+        `Pech, ${randomName}!`,
+        `${randomName}: hup, aan de slag!`
+      ]));
     };
     requestAnimationFrame(tick);
+  });
+
+  // Bezwaar maken (kansloos)
+  const objection = $("#objectionBtn");
+  const verdicts = [
+    "Bezwaar ontvangen. En afgewezen.",
+    "De rechter is Ollie. Ollie zegt: mauw (= nee).",
+    "Uw bezwaar is doorgestuurd naar de prullenbak.",
+    "Bezwaar afgewezen. Fijne afwas nog!",
+    "Formulier B-52 ontbreekt. Afgewezen.",
+    "Hahaha. Nee."
+  ];
+  let objections = 0;
+  objection.addEventListener("click", () => {
+    objections++;
+    Sound.sfx("buzz", true);
+    if (objections % 3 === 0) {
+      // af en toe rent de knop weg
+      objection.style.setProperty("--dodge", `${pick([-60, 60])}px`);
+      objection.style.setProperty("--tilt", `${pick([-10, 10])}deg`);
+      objection.classList.add("dodge");
+      setTimeout(() => objection.classList.remove("dodge"), 900);
+      toast("Nice try");
+    } else {
+      toast(pick(verdicts));
+    }
   });
 }
 
@@ -1029,8 +1107,6 @@ function startRelationshipCounter() {
 
     const { y, m, d } = calendarDiff(RELATIONSHIP_START, now);
     $("#rYmd").textContent = `${plural(y, "jaar", "jaar")}, ${plural(m, "maand", "maanden")}, ${plural(d, "dag", "dagen")}`;
-    $("#rNights").textContent = fmt(days);
-    $("#rBeats").textContent = fmt(Math.floor(totalSeconds / 60) * 70);
 
     let next = new Date(now.getFullYear(), 6, 23);
     const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -1048,27 +1124,53 @@ function startRelationshipCounter() {
   setInterval(updateTimer, 1000);
 }
 
-/* ---------- Quote van de dag (gelukskoekje) ---------- */
+/* ---------- Quote van de dag (krijtbord) ---------- */
 function setupQuote() {
   const quoteBtn = $("#quoteBtn");
   const modalQuote = $("#modalQuote");
+  const meta = $("#boardMeta");
+  let written = false;
+  let writing = false;
+
+  const writeQuote = () => {
+    const text = getQuoteOfTheDay();
+    modalQuote.classList.remove("placeholder");
+    modalQuote.textContent = "";
+    const cursor = document.createElement("span");
+    cursor.className = "cursor";
+    const out = document.createTextNode("");
+    modalQuote.append(out, cursor);
+    let i = 0;
+    writing = true;
+    const step = () => {
+      out.data = text.slice(0, ++i);
+      if (i % 3 === 0) Sound.sfx("chalk");
+      if (i < text.length && !reducedMotion) return setTimeout(step, rand(28, 70));
+      out.data = text;
+      cursor.remove();
+      writing = false;
+      written = true;
+      meta.textContent = `Quote van ${new Date().toLocaleDateString("nl-NL", { day: "numeric", month: "long" })} · morgen weer een nieuwe`;
+    };
+    step();
+  };
+
+  const impatient = [
+    "Morgen pas een nieuwe, ongeduldig mens",
+    "De chef schrijft er maar één per dag",
+    "Nog steeds dezelfde. Kom morgen terug!",
+    "Nee, deze wordt niet beter als je blijft tikken"
+  ];
 
   quoteBtn.addEventListener("click", (event) => {
     event.preventDefault();
-    const cracked = quoteBtn.classList.toggle("cracked");
-    if (cracked) {
-      const p = document.createElement("p");
-      p.textContent = getQuoteOfTheDay();
-      const small = document.createElement("small");
-      small.textContent = `Quote van ${new Date().toLocaleDateString("nl-NL", { day: "numeric", month: "long" })} · morgen weer een nieuwe`;
-      modalQuote.replaceChildren(p, small);
-      modalQuote.classList.add("show");
-      Sound.sfx("crack");
-      const { x, y } = centerOf(quoteBtn);
-      confetti(x, y, { count: 14, items: ["✨", "⭐", "🥠"] });
-    } else {
-      modalQuote.classList.remove("show");
-    }
+    if (writing) return;
+    if (!written) { writeQuote(); return; }
+    // al gelezen: even uitvegen en opnieuw opschrijven, met een knipoog
+    const { x, y } = centerOf(quoteBtn);
+    floaty(x, y - 120, pick(impatient));
+    quoteBtn.classList.add("erasing");
+    setTimeout(() => { quoteBtn.classList.remove("erasing"); writeQuote(); }, 480);
   });
 }
 
@@ -1122,6 +1224,16 @@ document.addEventListener("DOMContentLoaded", () => {
     return;
   }
 
+  const wrongMessages = [
+    "Hmm, dat is niet de geheime code",
+    "Ook niet. Probeer het nog eens",
+    "Tip: het is niet 'kaastengel'",
+    "Ollie weet hem ook niet, die is al gaan slapen",
+    "Zal ik Chris even voor je bellen?",
+    "Oké, dit wordt een beetje gênant..."
+  ];
+  let wrongTries = 0;
+
   loginWeather = new Weather($("#loginWeather"), S.loginWeather);
   loginWeather.start();
   passwordInput.focus();
@@ -1140,6 +1252,8 @@ document.addEventListener("DOMContentLoaded", () => {
         setTimeout(() => loginScreen.remove(), 1000);
       }, 1700);
     } else {
+      wrongTries++;
+      error.textContent = wrongMessages[Math.min(wrongTries - 1, wrongMessages.length - 1)];
       error.hidden = false;
       const sign = $("#doorSign");
       sign.classList.remove("shake"); void sign.offsetWidth; sign.classList.add("shake");

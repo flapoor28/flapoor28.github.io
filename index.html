@@ -288,7 +288,7 @@
             <div class="reel" aria-live="polite">
               <div class="reel-strip" id="reelStrip"><div class="reel-item">???</div></div>
             </div>
-            <div class="ticket-foot">Geen bezwaar mogelijk</div>
+            <div class="ticket-foot"><span>Geen bezwaar mogelijk</span><button type="button" class="objection" id="objectionBtn">Bezwaar maken</button></div>
           </div>
 
           <button id="pickNameBtn" class="bell" aria-label="Wie moet er aan de bak?">
@@ -326,13 +326,13 @@
         <div class="receipt-big" id="relationshipTimer">Laden...</div>
         <dl class="receipt-lines">
           <div><dt>Samen sinds</dt><dd id="rYmd">-</dd></div>
-          <div><dt>Keer welterusten gezegd</dt><dd id="rNights">-</dd></div>
-          <div><dt>Hartslagen voor jou</dt><dd id="rBeats">-</dd></div>
           <div><dt>Kaastengels gedeeld</dt><dd>Nooit genoeg</dd></div>
-          <div><dt>Volgende jaardag over</dt><dd id="rNext">-</dd></div>
+          <div><dt>Volgende anniversary over</dt><dd id="rNext">-</dd></div>
+          <div><dt>Fooi</dt><dd>1 knuffel</dd></div>
         </dl>
         <div class="receipt-total"><span>After dinner dips</span><span>Ontelbaar</span></div>
         <p class="receipt-foot">Wat vliegt de tijd dan ook he...</p>
+        <p class="receipt-small">Bewaar dit bonnetje. Ruilen of retourneren niet mogelijk.</p>
       </div>
     </div>
   </section>
@@ -340,34 +340,22 @@
   <!-- Quote van de dag -->
   <section class="section section-quote" id="quote">
     <div class="section-inner reveal">
-      <p class="section-kicker">En als toetje...</p>
+      <p class="section-kicker">Vandaag op het menu</p>
       <h2>Vrolijk jezelf wat op, en bekijk de quote van de dag.</h2>
-      <p class="lead">Elke dag een nieuw gelukskoekje. Tik erop om hem open te breken.</p>
+      <p class="lead">Elke dag vers op het krijtbord geschreven door de chef. Tik op het bord.</p>
 
-      <div class="fortune">
-        <button id="quoteBtn" class="cookie" aria-label="Quote van de dag">
-          <svg viewBox="0 0 220 150" aria-hidden="true">
-            <defs>
-              <radialGradient id="cookieGrad" cx=".4" cy=".35" r=".8">
-                <stop offset="0" stop-color="#f7d58e"/>
-                <stop offset=".6" stop-color="#e2a750"/>
-                <stop offset="1" stop-color="#b97b30"/>
-              </radialGradient>
-            </defs>
-            <ellipse cx="110" cy="132" rx="96" ry="12" fill="#f1e6d6"/>
-            <ellipse cx="110" cy="130" rx="80" ry="8" fill="#e4d6c2"/>
-            <g class="cookie-half cookie-left">
-              <path d="M110 40 C82 18 30 30 22 78 C18 104 44 122 70 112 C88 104 100 90 110 86 Z" fill="url(#cookieGrad)"/>
-              <path d="M104 52 C80 44 50 56 44 88" stroke="#c98a3c" stroke-width="3" fill="none" stroke-linecap="round" opacity=".6"/>
-              <path d="M40 60 C46 48 58 42 70 40" stroke="#fff1cc" stroke-width="4" fill="none" stroke-linecap="round" opacity=".5"/>
-            </g>
-            <g class="cookie-half cookie-right">
-              <path d="M110 40 C138 18 190 30 198 78 C202 104 176 122 150 112 C132 104 120 90 110 86 Z" fill="url(#cookieGrad)"/>
-              <path d="M116 52 C140 44 170 56 176 88" stroke="#c98a3c" stroke-width="3" fill="none" stroke-linecap="round" opacity=".6"/>
-            </g>
-          </svg>
+      <div class="board-wrap">
+        <button id="quoteBtn" class="chalkboard" aria-label="Quote van de dag">
+          <span class="board-inner">
+            <span class="board-title">Dagspecial</span>
+            <span class="board-text placeholder" id="modalQuote">Tik op het bord voor
+de quote van vandaag</span>
+            <span class="board-meta" id="boardMeta"></span>
+          </span>
+          <span class="board-price">€ 0,00 · geen restitutie</span>
+          <span class="board-ledge" aria-hidden="true"><span class="chalk-piece"></span><span class="eraser"></span></span>
         </button>
-        <div class="fortune-paper" id="modalQuote" aria-live="polite"></div>
+        <div class="easel-legs" aria-hidden="true"></div>
       </div>
     </div>
   </section>
