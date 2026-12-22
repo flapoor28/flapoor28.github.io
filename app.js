@@ -35,10 +35,48 @@ const CORRECT_PASSWORD = "flapoor1234";
 // Begin van de relatie: 23 juli 2023, 23:10
 const RELATIONSHIP_START = new Date(2023, 6, 23, 23, 10, 0);
 
+const SEASON = document.documentElement.dataset.season || "winter";
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const $ = (sel) => document.querySelector(sel);
 const rand = (min, max) => Math.random() * (max - min) + min;
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+
+/* ---------- Alles wat per seizoen verschilt ---------- */
+const SEASONS = {
+  winter: {
+    name: "Winter",
+    weather: { snow: 1 },
+    loginWeather: { snow: 1.2 },
+    intro: "Buiten sneeuwt het, binnen brandt de kaars en liggen de kaastengels warm in het bakje. Hang je jas op en kruip lekker bij het raam.",
+    footer: "Elke dag open, ook als het sneeuwt",
+    ambient: { label: "Haardvuur", icon: "🔥", toast: "Het haardvuur knispert..." }
+  },
+  spring: {
+    name: "Lente",
+    weather: { rain: 0.45, petals: 1, glass: true },
+    loginWeather: { rain: 0.6, petals: 0.8 },
+    intro: "De eerste bloesem waait langs het raam. Kom binnen, ga lekker zitten en pak een kaastengel.",
+    footer: "Elke dag open, ook tijdens een lentebuitje",
+    ambient: { label: "Regen", icon: "🌧️", toast: "Een zacht lentebuitje..." }
+  },
+  summer: {
+    name: "Zomer",
+    weather: { fireflies: 1 },
+    loginWeather: { fireflies: 1.4 },
+    intro: "De ramen staan open, de krekels zingen en de frituur staat aan. Schuif lekker aan.",
+    footer: "Elke dag open, ook op zwoele zomeravonden",
+    ambient: { label: "Krekels", icon: "🌙", toast: "Een zwoele zomeravond..." }
+  },
+  autumn: {
+    name: "Herfst",
+    weather: { rain: 0.9, leaves: 1, glass: true },
+    loginWeather: { rain: 1.1, leaves: 0.8 },
+    intro: "Buiten waaien de blaadjes en tikt de regen tegen het raam. Binnen is het warm, met kaastengels uit de frituur.",
+    footer: "Elke dag open, juist als het regent",
+    ambient: { label: "Regen", icon: "🌧️", toast: "Regen tegen het raam. Ogen dicht en even luisteren..." }
+  }
+};
+const S = SEASONS[SEASON] || SEASONS.winter;
 
 /* ---------- Tijd van de dag ---------- */
 function getDayPart(hour = new Date().getHours()) {
@@ -65,21 +103,18 @@ function getQuoteOfTheDay() {
 }
 
 /* =========================================================
-   Regen op canvas
+   Weer op canvas: regen, sneeuw, bloesem, blaadjes, vuurvliegjes
    ========================================================= */
-class Rain {
-  constructor(canvas, { density = 1, glass = false, wind = 0.18 } = {}) {
+class Weather {
+  constructor(canvas, opts = {}) {
     this.canvas = canvas;
     this.ctx = canvas.getContext("2d");
-    this.density = density;
-    this.glass = glass;
-    this.wind = wind;
+    this.opts = { rain: 0, snow: 0, petals: 0, leaves: 0, fireflies: 0, glass: false, wind: 0.14, ...opts };
     this.running = false;
     this.visible = true;
-    this.last = 0;
-    this.resize = this.resize.bind(this);
+    this.t = 0;
     this.frame = this.frame.bind(this);
-    window.addEventListener("resize", this.resize);
+    window.addEventListener("resize", () => this.resize());
     this.resize();
 
     if ("IntersectionObserver" in window) {
@@ -99,37 +134,48 @@ class Rain {
     this.canvas.width = w * dpr;
     this.canvas.height = h * dpr;
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const area = w * h;
+    const o = this.opts;
+    const make = (n, fn) => Array.from({ length: Math.round(n) }, () => fn(true));
 
-    const streakCount = Math.round((w * h) / 5000 * this.density);
-    this.streaks = Array.from({ length: streakCount }, () => this.newStreak(true));
-
-    if (this.glass) {
-      const dropCount = Math.round((w * h) / 2600);
-      this.drops = Array.from({ length: dropCount }, () => this.newDrop(true));
-    }
-    if (!this.running) this.draw(0);
+    this.streaks = make(area / 5000 * o.rain, (a) => this.newStreak(a));
+    this.flakes = make(area / 3800 * o.snow, (a) => this.newFlake(a));
+    this.petals = make(area / 12000 * o.petals, (a) => this.newPetal(a, ["#ffd1dc", "#ffc0cf", "#fff0f3", "#ffb3c6"]));
+    this.leaves = make(area / 14000 * o.leaves, (a) => this.newPetal(a, ["#e8613c", "#ff9a3c", "#d9a23c", "#b8502e"], true));
+    this.flies = make(area / 14000 * o.fireflies, () => this.newFly());
+    this.drops = o.glass ? make(area / 2600, (a) => this.newDrop(a)) : [];
+    if (!this.running || reducedMotion) this.draw(0);
   }
 
   newStreak(anywhere) {
-    const z = Math.random(); // diepte
+    const z = Math.random();
     return {
-      x: rand(-this.w * 0.2, this.w),
-      y: anywhere ? rand(-this.h, this.h) : rand(-120, -20),
-      len: 8 + z * 22,
-      speed: 380 + z * 520,
-      alpha: 0.12 + z * 0.35,
-      width: z > 0.8 ? 1.4 : 1
+      x: rand(-this.w * 0.2, this.w), y: anywhere ? rand(-this.h, this.h) : rand(-120, -20),
+      len: 8 + z * 22, speed: 380 + z * 520, alpha: 0.12 + z * 0.35, width: z > 0.8 ? 1.4 : 1
     };
   }
-
+  newFlake(anywhere) {
+    const z = Math.random();
+    return {
+      x: rand(0, this.w), y: anywhere ? rand(-this.h, this.h) : rand(-30, -5),
+      r: 0.8 + z * 2.6, speed: 18 + z * 46, sway: rand(0.5, 1.6), phase: rand(0, Math.PI * 2), alpha: 0.45 + z * 0.5
+    };
+  }
+  newPetal(anywhere, colors, leaf = false) {
+    return {
+      x: rand(-20, this.w), y: anywhere ? rand(-this.h, this.h) : rand(-40, -10),
+      size: leaf ? rand(5, 9) : rand(3, 5.5), speed: leaf ? rand(35, 70) : rand(25, 50),
+      rot: rand(0, Math.PI * 2), spin: rand(-2.5, 2.5), phase: rand(0, Math.PI * 2),
+      color: pick(colors), leaf
+    };
+  }
+  newFly() {
+    return { x: rand(0, this.w), y: rand(this.h * 0.35, this.h), vx: rand(-12, 12), vy: rand(-8, 8), phase: rand(0, Math.PI * 2), r: rand(1.2, 2.4) };
+  }
   newDrop(anywhere) {
     return {
-      x: rand(0, this.w),
-      y: anywhere ? rand(0, this.h) : rand(-20, this.h * 0.3),
-      r: Math.random() < 0.85 ? rand(1, 2.6) : rand(3, 5.5),
-      vy: 0,
-      sliding: false,
-      wobble: rand(0, Math.PI * 2)
+      x: rand(0, this.w), y: anywhere ? rand(0, this.h) : rand(-20, this.h * 0.3),
+      r: Math.random() < 0.85 ? rand(1, 2.6) : rand(3, 5.5), vy: 0, sliding: false, wobble: rand(0, Math.PI * 2)
     };
   }
 
@@ -138,15 +184,12 @@ class Rain {
     if (reducedMotion) { this.draw(0); return; }
     this.kick();
   }
-
   stop() { this.running = false; }
-
   kick() {
     if (this.raf) return;
     this.last = performance.now();
     this.raf = requestAnimationFrame(this.frame);
   }
-
   frame(now) {
     this.raf = null;
     if (!this.running || !this.visible || document.hidden) return;
@@ -159,24 +202,79 @@ class Rain {
   draw(dt) {
     const { ctx, w, h } = this;
     if (!w) return;
+    this.t += dt;
     ctx.clearRect(0, 0, w, h);
+    const wind = this.opts.wind;
 
-    // vallende regen
+    // regen
     ctx.lineCap = "round";
     for (const s of this.streaks) {
       s.y += s.speed * dt;
-      s.x += s.speed * this.wind * dt;
+      s.x += s.speed * wind * dt;
       if (s.y - s.len > h || s.x > w + 20) Object.assign(s, this.newStreak(false));
       ctx.strokeStyle = `rgba(210,220,255,${s.alpha})`;
       ctx.lineWidth = s.width;
       ctx.beginPath();
       ctx.moveTo(s.x, s.y);
-      ctx.lineTo(s.x - s.len * this.wind, s.y - s.len);
+      ctx.lineTo(s.x - s.len * wind, s.y - s.len);
       ctx.stroke();
     }
 
+    // sneeuw
+    for (const f of this.flakes) {
+      f.y += f.speed * dt;
+      f.x += Math.sin(this.t * f.sway + f.phase) * 0.35 + 6 * dt;
+      if (f.y - f.r > h) Object.assign(f, this.newFlake(false));
+      if (f.x > w + 5) f.x = -5;
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(255,255,255,${f.alpha})`;
+      ctx.fill();
+    }
+
+    // bloesem en blaadjes
+    for (const p of [...this.petals, ...this.leaves]) {
+      p.y += p.speed * dt;
+      p.x += (Math.sin(this.t * 1.2 + p.phase) * 30 + 22) * dt;
+      p.rot += p.spin * dt;
+      if (p.y > h + 20 || p.x > w + 20) Object.assign(p, this.newPetal(false, [p.color], p.leaf));
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.scale(1, 0.55 + Math.abs(Math.sin(this.t * 2 + p.phase)) * 0.45); // dwarrelen
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      if (p.leaf) {
+        ctx.moveTo(0, -p.size);
+        ctx.quadraticCurveTo(p.size * 0.9, 0, 0, p.size);
+        ctx.quadraticCurveTo(-p.size * 0.9, 0, 0, -p.size);
+      } else {
+        ctx.ellipse(0, 0, p.size, p.size * 0.65, 0, 0, Math.PI * 2);
+      }
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // vuurvliegjes
+    for (const f of this.flies) {
+      f.vx += rand(-20, 20) * dt; f.vy += rand(-20, 20) * dt;
+      f.vx = Math.max(-18, Math.min(18, f.vx)); f.vy = Math.max(-12, Math.min(12, f.vy));
+      f.x += f.vx * dt; f.y += f.vy * dt;
+      if (f.x < 0 || f.x > w) f.vx *= -1;
+      if (f.y < h * 0.25 || f.y > h) f.vy *= -1;
+      const glow = 0.35 + 0.65 * Math.max(0, Math.sin(this.t * 1.8 + f.phase));
+      const g = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.r * 6);
+      g.addColorStop(0, `rgba(255,245,170,${glow})`);
+      g.addColorStop(0.3, `rgba(220,255,120,${glow * 0.45})`);
+      g.addColorStop(1, "rgba(220,255,120,0)");
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, f.r * 6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
     // druppels op het glas
-    if (!this.glass) return;
+    if (!this.drops.length) return;
     const trail = [];
     for (const d of this.drops) {
       if (!d.sliding && d.r > 2.8 && Math.random() < 0.0025) d.sliding = true;
@@ -188,11 +286,10 @@ class Rain {
         if (Math.random() < 0.25) trail.push({ x: d.x + rand(-1, 1), y: d.y - d.r * 2, r: rand(0.6, 1.3) });
         if (d.y - d.r > h) Object.assign(d, this.newDrop(false));
       } else if (Math.random() < 0.0008) {
-        d.r = Math.min(d.r + 0.4, 5.5); // druppel groeit langzaam
+        d.r = Math.min(d.r + 0.4, 5.5);
       }
       this.paintDrop(d.x, d.y, d.r);
     }
-    // kleine spoortjes achtergelaten door glijdende druppels
     if (trail.length && this.drops.length < (w * h) / 1600) {
       for (const t of trail) this.drops.push({ ...t, vy: 0, sliding: false, wobble: 0 });
     }
@@ -222,10 +319,10 @@ class Rain {
 const Sound = {
   ctx: null,
   master: null,
-  rainOn: false,
+  ambientOn: false,
   musicOn: false,
 
-  get enabled() { return this.rainOn || this.musicOn; },
+  get enabled() { return this.ambientOn || this.musicOn; },
 
   ensure() {
     if (!this.ctx) {
@@ -245,7 +342,7 @@ const Sound = {
     const len = Math.floor(ctx.sampleRate * seconds);
     const buf = ctx.createBuffer(1, len, ctx.sampleRate);
     const data = buf.getChannelData(0);
-    let last = 0;
+    let last = 0, env = 0;
     for (let i = 0; i < len; i++) {
       const white = Math.random() * 2 - 1;
       if (type === "brown") {
@@ -253,6 +350,10 @@ const Sound = {
         data[i] = last * 3.5;
       } else if (type === "crackle") {
         data[i] = Math.random() < 0.0004 ? white * rand(0.4, 1) : white * 0.015;
+      } else if (type === "fire") {
+        if (Math.random() < 0.00035) env = rand(0.3, 1);
+        data[i] = white * env;
+        env *= 0.992;
       } else {
         data[i] = white;
       }
@@ -267,47 +368,81 @@ const Sound = {
     return src;
   },
 
-  /* ---- Regen ---- */
-  startRain() {
+  /* ---- Sfeergeluid per seizoen ---- */
+  startAmbient() {
     if (!this.ensure()) return;
     const { ctx } = this;
     const out = ctx.createGain();
     out.gain.value = 0;
     out.connect(this.master);
+    const nodes = [];
+    let timer = null;
 
-    const rumble = this.loop(this.noise(5, "brown"));
-    const lp = ctx.createBiquadFilter();
-    lp.type = "lowpass"; lp.frequency.value = 700;
-    const rumbleGain = ctx.createGain(); rumbleGain.gain.value = 0.55;
-    rumble.connect(lp).connect(rumbleGain).connect(out);
+    const layer = (buffer, filterType, freq, gain, q = 0.7) => {
+      const src = this.loop(buffer);
+      const f = ctx.createBiquadFilter();
+      f.type = filterType; f.frequency.value = freq; f.Q.value = q;
+      const g = ctx.createGain(); g.gain.value = gain;
+      src.connect(f).connect(g).connect(out);
+      src.start();
+      nodes.push(src);
+      return g;
+    };
 
-    const patter = this.loop(this.noise(3, "white"));
-    const bp = ctx.createBiquadFilter();
-    bp.type = "bandpass"; bp.frequency.value = 2600; bp.Q.value = 0.6;
-    const patterGain = ctx.createGain(); patterGain.gain.value = 0.07;
-    patter.connect(bp).connect(patterGain).connect(out);
+    if (SEASON === "winter") {
+      // haardvuur: zacht geruis met knisperende houtjes
+      layer(this.noise(5, "brown"), "lowpass", 380, 0.5);
+      layer(this.noise(6, "fire"), "bandpass", 2200, 0.9, 0.5);
+      layer(this.noise(7, "fire"), "highpass", 3500, 0.35);
+    } else if (SEASON === "summer") {
+      // zomeravond: zachte wind en krekels
+      layer(this.noise(5, "brown"), "lowpass", 500, 0.12);
+      const crickets = [
+        { f: 4400, every: 0.85, pulses: 3 },
+        { f: 4950, every: 1.3, pulses: 4 }
+      ].map((c) => {
+        const osc = ctx.createOscillator(); osc.frequency.value = c.f;
+        const g = ctx.createGain(); g.gain.value = 0;
+        osc.connect(g).connect(out); osc.start(); nodes.push(osc);
+        return { ...c, g, next: ctx.currentTime + rand(0.1, 0.8) };
+      });
+      timer = setInterval(() => {
+        for (const c of crickets) {
+          while (c.next < ctx.currentTime + 0.3) {
+            for (let k = 0; k < c.pulses; k++) {
+              const t = c.next + k * 0.05;
+              c.g.gain.setValueAtTime(0.018, t);
+              c.g.gain.setValueAtTime(0, t + 0.025);
+            }
+            c.next += c.every * rand(0.85, 1.2);
+          }
+        }
+      }, 100);
+    } else {
+      // regen
+      const rumble = layer(this.noise(5, "brown"), "lowpass", 700, 0.55);
+      layer(this.noise(3, "white"), "bandpass", 2600, SEASON === "spring" ? 0.05 : 0.07, 0.6);
+      const lfo = ctx.createOscillator(); lfo.frequency.value = 0.07;
+      const lfoGain = ctx.createGain(); lfoGain.gain.value = 0.18;
+      lfo.connect(lfoGain).connect(rumble.gain); lfo.start(); nodes.push(lfo);
+    }
 
-    // langzaam aanzwellen en afnemen, zoals echte regen
-    const lfo = ctx.createOscillator(); lfo.frequency.value = 0.07;
-    const lfoGain = ctx.createGain(); lfoGain.gain.value = 0.18;
-    lfo.connect(lfoGain).connect(rumbleGain.gain);
-
-    rumble.start(); patter.start(); lfo.start();
     out.gain.linearRampToValueAtTime(0.9, ctx.currentTime + 2.5);
-    this.rain = { out, nodes: [rumble, patter, lfo] };
-    this.rainOn = true;
+    this.ambient = { out, nodes, timer };
+    this.ambientOn = true;
   },
 
-  stopRain() {
-    if (!this.rain) return;
-    const { out, nodes } = this.rain;
+  stopAmbient() {
+    if (!this.ambient) return;
+    const { out, nodes, timer } = this.ambient;
+    clearInterval(timer);
     const t = this.ctx.currentTime;
     out.gain.cancelScheduledValues(t);
     out.gain.setValueAtTime(out.gain.value, t);
     out.gain.linearRampToValueAtTime(0, t + 1.2);
     nodes.forEach((n) => n.stop(t + 1.3));
-    this.rain = null;
-    this.rainOn = false;
+    this.ambient = null;
+    this.ambientOn = false;
   },
 
   /* ---- Lo-fi muziek ---- */
@@ -332,12 +467,7 @@ const Sound = {
     crackle.connect(hp).connect(crackleGain).connect(bus);
     crackle.start();
 
-    this.music = {
-      bus, wowDepth, nodes: [wow, crackle],
-      step: 0, bar: 0,
-      next: ctx.currentTime + 0.1,
-      beat: 60 / 72
-    };
+    this.music = { bus, wowDepth, nodes: [wow, crackle], step: 0, bar: 0, next: ctx.currentTime + 0.1, beat: 60 / 72 };
     this.musicTimer = setInterval(() => this.schedule(), 50);
     this.musicOn = true;
   },
@@ -370,22 +500,17 @@ const Sound = {
     if (!m) return;
     const eighth = m.beat / 2;
     while (m.next < this.ctx.currentTime + 0.2) {
-      const step = m.step;            // 0..7 achtsten in een maat
+      const step = m.step;
       const swing = step % 2 ? eighth * 0.16 : 0;
       const t = m.next + swing;
       const chord = this.chords[m.bar % this.chords.length];
 
       if (step === 0) { this.chord(chord.notes, t, m.beat * 3.6, 0.045); this.bass(chord.bass, t, m.beat * 1.8); }
       if (step === 5) { this.chord(chord.notes.slice(1), t, m.beat * 1.4, 0.028); this.bass(chord.bass + 7, t, m.beat * 0.8); }
-
       if (step === 0 || step === 5 || (step === 3 && Math.random() < 0.3)) this.kick(t);
       if (step === 2 || step === 6) this.snare(t);
       this.hat(t, step % 2 ? 0.012 : 0.02);
-
-      // af en toe een melodietoontje
-      if (step % 2 === 0 && Math.random() < 0.28) {
-        this.bell(this.freq(pick(chord.notes) + 12), t, 0.05);
-      }
+      if (step % 2 === 0 && Math.random() < 0.28) this.bell(this.freq(pick(chord.notes) + 12), t, 0.05);
 
       m.next += eighth;
       m.step = (step + 1) % 8;
@@ -404,7 +529,7 @@ const Sound = {
       osc.frequency.value = this.freq(n);
       this.music.wowDepth.connect(osc.detune);
       const g = ctx.createGain();
-      const start = t + i * 0.012; // licht gestrumd
+      const start = t + i * 0.012;
       g.gain.setValueAtTime(0, start);
       g.gain.linearRampToValueAtTime(vel, start + 0.03);
       g.gain.exponentialRampToValueAtTime(vel * 0.35, start + dur * 0.5);
@@ -417,7 +542,6 @@ const Sound = {
   bass(n, t, dur) {
     const { ctx } = this;
     const osc = ctx.createOscillator();
-    osc.type = "sine";
     osc.frequency.value = this.freq(n);
     const g = ctx.createGain();
     g.gain.setValueAtTime(0, t);
@@ -468,7 +592,6 @@ const Sound = {
     const out = dest || (this.music ? this.music.bus : this.master);
     [1, 2.76, 5.4].forEach((ratio, i) => {
       const osc = ctx.createOscillator();
-      osc.type = "sine";
       osc.frequency.value = f * ratio;
       const g = ctx.createGain();
       const v = vel / (i * 2 + 1);
@@ -480,12 +603,25 @@ const Sound = {
     });
   },
 
+  burst(t, freq, gain, dur, type = "bandpass") {
+    const { ctx } = this;
+    const src = ctx.createBufferSource();
+    src.buffer = this._burstBuf || (this._burstBuf = this.noise(1));
+    const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = freq;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(gain, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(f).connect(g).connect(this.master);
+    src.start(t, rand(0, 0.5)); src.stop(t + dur + 0.02);
+  },
+
   /* ---- Effectjes (alleen als er geluid aan staat) ---- */
   sfx(name) {
     if (!this.enabled || !this.ensure()) return;
     const { ctx } = this;
     const t = ctx.currentTime;
     if (name === "ding") this.bell(1318, t, 0.22, this.master);
+    if (name === "chime") [784, 988, 1175, 1568].forEach((f, i) => this.bell(f, t + i * 0.12, 0.1, this.master));
     if (name === "tick") {
       const osc = ctx.createOscillator();
       osc.frequency.value = 1800;
@@ -495,19 +631,11 @@ const Sound = {
       osc.connect(g).connect(this.master);
       osc.start(t); osc.stop(t + 0.04);
     }
-    if (name === "chime") [784, 988, 1175, 1568].forEach((f, i) => this.bell(f, t + i * 0.12, 0.1, this.master));
-    if (name === "crack") {
-      for (let i = 0; i < 4; i++) {
-        const src = ctx.createBufferSource();
-        src.buffer = this._hatBuf || (this._hatBuf = this.noise(0.1));
-        const bp = ctx.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = rand(1500, 3500);
-        const g = ctx.createGain();
-        const s = t + i * rand(0.02, 0.05);
-        g.gain.setValueAtTime(0.3, s);
-        g.gain.exponentialRampToValueAtTime(0.0001, s + 0.04);
-        src.connect(bp).connect(g).connect(this.master);
-        src.start(s); src.stop(s + 0.05);
-      }
+    if (name === "crack") for (let i = 0; i < 4; i++) this.burst(t + i * rand(0.02, 0.05), rand(1500, 3500), 0.3, 0.04);
+    if (name === "crunch") for (let i = 0; i < 6; i++) this.burst(t + i * rand(0.025, 0.06), rand(1800, 4200), 0.22, 0.05);
+    if (name === "sizzle") {
+      this.burst(t, 5000, 0.12, 1.6, "highpass");
+      for (let i = 0; i < 14; i++) this.burst(t + rand(0, 1.4), rand(3000, 6000), 0.08, 0.03);
     }
     if (name === "purr") {
       const osc = ctx.createOscillator();
@@ -561,6 +689,19 @@ function confetti(x, y, { count = 40, items = ["❤️", "💕", "✨", "🌸", 
   }
 }
 
+function crumbs(x, y, count = 10) {
+  for (let i = 0; i < count; i++) {
+    const c = document.createElement("span");
+    c.className = "crumb";
+    document.body.appendChild(c);
+    const dx = rand(-50, 50), dy = rand(20, 70);
+    c.animate([
+      { transform: `translate(${x}px, ${y}px) rotate(0deg)`, opacity: 1 },
+      { transform: `translate(${x + dx}px, ${y + dy}px) rotate(${rand(-200, 200)}deg)`, opacity: 0 }
+    ], { duration: rand(500, 900), easing: "cubic-bezier(.3,0,.8,.6)" }).onfinish = () => c.remove();
+  }
+}
+
 function centerOf(el) {
   const r = el.getBoundingClientRect();
   return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
@@ -578,39 +719,78 @@ function toast(text) {
 /* =========================================================
    Scène opbouwen
    ========================================================= */
+function buildGarland() {
+  const box = $("#garland");
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", "0 0 100 40");
+  svg.setAttribute("preserveAspectRatio", "none");
+  const path = document.createElementNS(ns, "path");
+  const swags = window.innerWidth < 700 ? 2 : 3;
+  const sag = 30, top = 2;
+  let d = `M0 ${top}`;
+  for (let i = 0; i < swags; i++) {
+    const x0 = (i / swags) * 100, x1 = ((i + 1) / swags) * 100;
+    d += ` Q${(x0 + x1) / 2} ${sag * 2 - top} ${x1} ${top}`;
+  }
+  path.setAttribute("d", d);
+  svg.appendChild(path);
+  box.appendChild(svg);
+
+  const perSwag = window.innerWidth < 700 ? 6 : 9;
+  const colors = ["var(--b1)", "var(--b2)", "var(--b3)", "var(--b4)"];
+  let n = 0;
+  for (let i = 0; i < swags; i++) {
+    for (let k = 1; k < perSwag; k++) {
+      const t = k / perSwag;
+      const x = ((i + t) / swags) * 100;
+      // kwadratische bezier: y(t) = (1-t)^2*top + 2(1-t)t*ctrl + t^2*top
+      const yUnits = (1 - t) ** 2 * top + 2 * (1 - t) * t * (sag * 2 - top) + t ** 2 * top;
+      const b = document.createElement("span");
+      b.className = "bulb";
+      b.style.left = `${x}%`;
+      b.style.top = `${(yUnits / 40) * 70 - 2}px`;
+      b.style.setProperty("--c", colors[n++ % colors.length]);
+      b.style.animationDelay = `${rand(-3, 0)}s`;
+      b.style.animationDuration = `${rand(2, 4)}s`;
+      box.appendChild(b);
+    }
+  }
+}
+
 function buildSkyline() {
   const svg = $("#skyline");
   const ns = "http://www.w3.org/2000/svg";
   const windows = [];
+  const rect = (cls, x, y, w, h) => {
+    const r = document.createElementNS(ns, "rect");
+    r.setAttribute("class", cls);
+    r.setAttribute("x", x); r.setAttribute("y", y);
+    r.setAttribute("width", w); r.setAttribute("height", h);
+    svg.appendChild(r);
+    return r;
+  };
   const layer = (cls, minH, maxH, minW, maxW, withWindows) => {
     let x = -10;
     while (x < 610) {
       const w = rand(minW, maxW), h = rand(minH, maxH);
-      const rect = document.createElementNS(ns, "rect");
-      rect.setAttribute("class", `bld ${cls}`);
-      rect.setAttribute("x", x); rect.setAttribute("y", 300 - h);
-      rect.setAttribute("width", w); rect.setAttribute("height", h);
-      svg.appendChild(rect);
+      rect(`bld ${cls}`, x, 300 - h, w, h);
       if (withWindows) {
         for (let wy = 300 - h + 10; wy < 290; wy += 14) {
           for (let wx = x + 6; wx < x + w - 8; wx += 11) {
-            const win = document.createElementNS(ns, "rect");
-            win.setAttribute("class", "win");
-            win.setAttribute("x", wx); win.setAttribute("y", wy);
-            win.setAttribute("width", 5); win.setAttribute("height", 7);
+            const win = rect("win", wx, wy, 5, 7);
             win.style.opacity = Math.random() < 0.35 ? rand(0.5, 1) : 0;
-            svg.appendChild(win);
             windows.push(win);
           }
         }
       }
+      rect("roof", x - 1, 300 - h - 3, w + 2, 5); // sneeuw op het dak (alleen zichtbaar in de winter)
       x += w + rand(0, 6);
     }
   };
   layer("far", 120, 220, 30, 60, false);
   layer("near", 50, 150, 40, 90, true);
 
-  // af en toe gaat er ergens een lampje aan of uit
   if (!reducedMotion) {
     setInterval(() => {
       const win = pick(windows);
@@ -639,8 +819,8 @@ function buildMotes() {
   for (let i = 0; i < 22; i++) {
     const m = document.createElement("span");
     m.className = "mote";
-    m.style.left = `${rand(45, 85)}%`;
-    m.style.top = `${rand(8, 75)}%`;
+    m.style.left = `${rand(30, 70)}%`;
+    m.style.top = `${rand(12, 75)}%`;
     m.style.setProperty("--dx", `${rand(-60, 60)}px`);
     m.style.setProperty("--dy", `${rand(-80, 20)}px`);
     m.style.animationDuration = `${rand(9, 18)}s`;
@@ -649,28 +829,24 @@ function buildMotes() {
   }
 }
 
-function applyTimeOfDay() {
+function setupTexts() {
   const part = getDayPart();
   $("#sky").className = `sky time-${part}`;
   $("#scene").classList.toggle("day", part === "morning" || part === "afternoon");
-  const kicker = { morning: "Vanochtend", afternoon: "Vanmiddag", evening: "Vanavond", night: "Vannacht" }[part];
-  $(".kicker").textContent = `${kicker} geopend, speciaal voor jou`;
-}
-
-function setupHeroText() {
+  const word = { morning: "ochtend", afternoon: "middag", evening: "avond", night: "nacht" }[part];
+  $("#kicker").textContent = `${S.name}${word} in Café Flapoor`;
   $("#greeting").textContent = `${getGreeting()} mevrouw Tielbeke`;
-  const now = new Date();
-  const isValentine = now.getMonth() === 1 && now.getDate() === 14;
-  if (!isValentine) {
-    $("#heroIntro").textContent =
-      "Kom binnen, hang je jas maar op en ga lekker bij het raam zitten. Ik heb een kleine verrassing voor je, klik maar raak!";
-  }
+  $("#heroIntro").textContent = S.intro;
+  $("#footerLine").textContent = S.footer;
+  $("#ambientLabel").textContent = S.ambient.label;
+  $("#ambientIcon").textContent = S.ambient.icon;
 }
 
 /* ---------- Spulletjes op tafel ---------- */
 function setupTableItems() {
+  // Ollie
   const cat = $("#cat");
-  const catLines = ["prrrr", "miauw", "♥", "*kopje*", "prrrrrr", "Ollie is mijn circuskat"];
+  const catLines = ["prrrr", "miauw", "♥", "*kopje*", "prrrrrr", "Ollie is mijn circuskat", "*rekt zich uit*"];
   let catTimer;
   cat.addEventListener("click", () => {
     cat.classList.add("awake");
@@ -682,15 +858,42 @@ function setupTableItems() {
     catTimer = setTimeout(() => cat.classList.remove("awake"), 2600);
   });
 
-  const cup = $("#cup");
-  cup.addEventListener("click", () => {
-    if (cup.classList.contains("love")) return;
-    cup.classList.add("love");
-    const { x, y } = centerOf(cup);
-    floaty(x, y - 70, "met liefde gezet");
-    setTimeout(() => cup.classList.remove("love"), 2500);
+  // Kaastengels
+  const snack = $("#snack");
+  const sticks = [...snack.querySelectorAll(".stengel")];
+  const snackLines = ["nom!", "Mmm, kaas!", "Krokant!", "Nog eentje dan...", "Even dippen", "Heerlijk ♥", "Vers uit de frituur!"];
+  let refilling = false;
+  snack.addEventListener("click", () => {
+    if (refilling) return;
+    const left = sticks.filter((s) => !s.classList.contains("eaten"));
+    if (!left.length) return;
+    const stick = pick(left);
+    stick.classList.remove("fresh");
+    stick.classList.add("eaten");
+    Sound.sfx("crunch");
+    const { x, y } = centerOf(snack);
+    floaty(x, y - 70, pick(snackLines));
+    crumbs(x, y - 20);
+
+    if (left.length === 1) {
+      refilling = true;
+      snack.classList.add("empty");
+      setTimeout(() => {
+        floaty(x, y - 80, "Even bijbakken in de frituur...");
+        Sound.sfx("sizzle");
+      }, 600);
+      setTimeout(() => {
+        sticks.forEach((s, i) => setTimeout(() => {
+          s.classList.remove("eaten");
+          s.classList.add("fresh");
+        }, i * 140));
+        snack.classList.remove("empty");
+        refilling = false;
+      }, 2600);
+    }
   });
 
+  // Kaars
   const candle = $("#candle");
   candle.addEventListener("click", () => {
     const out = candle.classList.toggle("out");
@@ -707,9 +910,8 @@ function setupTableItems() {
     }
   });
 
-  // vallende ster als je op de maan klikt
-  $(".moon").addEventListener("click", (e) => {
-    e.stopPropagation();
+  // Vallende ster als je op de maan klikt
+  $(".moon").addEventListener("click", () => {
     const star = document.createElement("span");
     star.className = "shooting-star";
     $("#cafeWindow").appendChild(star);
@@ -720,11 +922,11 @@ function setupTableItems() {
 
 /* ---------- Geluidsknoppen ---------- */
 function setupSoundControls() {
-  const rainBtn = $("#rainToggle");
+  const ambientBtn = $("#ambientToggle");
   const musicBtn = $("#musicToggle");
-  rainBtn.addEventListener("click", () => {
-    if (Sound.rainOn) Sound.stopRain(); else { Sound.startRain(); toast("Regen aan. Ogen dicht en even luisteren..."); }
-    rainBtn.setAttribute("aria-pressed", Sound.rainOn);
+  ambientBtn.addEventListener("click", () => {
+    if (Sound.ambientOn) Sound.stopAmbient(); else { Sound.startAmbient(); toast(S.ambient.toast); }
+    ambientBtn.setAttribute("aria-pressed", Sound.ambientOn);
   });
   musicBtn.addEventListener("click", () => {
     if (Sound.musicOn) Sound.stopMusic(); else { Sound.startMusic(); toast("Er staat een plaatje op ♫"); }
@@ -761,8 +963,12 @@ function setupChorePicker() {
     const list = [strip.lastElementChild ? strip.lastElementChild.textContent : "???"];
     for (let i = 0; i < spins; i++) list.push(pick(names));
     list.push(randomName);
-    strip.innerHTML = list.map((n) => `<div class="reel-item"></div>`).join("");
-    [...strip.children].forEach((el, i) => { el.textContent = list[i]; });
+    strip.replaceChildren(...list.map((n) => {
+      const el = document.createElement("div");
+      el.className = "reel-item";
+      el.textContent = n;
+      return el;
+    }));
 
     const itemH = reel.clientHeight;
     const distance = (list.length - 1) * itemH;
@@ -784,7 +990,7 @@ function setupChorePicker() {
       Sound.sfx("ding");
       const { x, y } = centerOf(reel);
       confetti(x, y, { count: 24, items: ["🧽", "🧹", "🍽️", "✨", "🫧"] });
-      floaty(x, y - 50, `${randomName} is aan de beurt!`);
+      floaty(x, y - 60, `${randomName} is aan de beurt!`);
     };
     requestAnimationFrame(tick);
   });
@@ -813,8 +1019,7 @@ function startRelationshipCounter() {
 
   function updateTimer() {
     const now = new Date();
-    const diff = now - RELATIONSHIP_START;
-    const totalSeconds = Math.floor(diff / 1000);
+    const totalSeconds = Math.floor((now - RELATIONSHIP_START) / 1000);
     const days = Math.floor(totalSeconds / 86400);
     const hours = Math.floor((totalSeconds % 86400) / 3600);
     const minutes = Math.floor((totalSeconds % 3600) / 60);
@@ -824,7 +1029,6 @@ function startRelationshipCounter() {
 
     const { y, m, d } = calendarDiff(RELATIONSHIP_START, now);
     $("#rYmd").textContent = `${plural(y, "jaar", "jaar")}, ${plural(m, "maand", "maanden")}, ${plural(d, "dag", "dagen")}`;
-    $("#rCoffee").textContent = fmt(days * 2);
     $("#rNights").textContent = fmt(days);
     $("#rBeats").textContent = fmt(Math.floor(totalSeconds / 60) * 70);
 
@@ -853,12 +1057,11 @@ function setupQuote() {
     event.preventDefault();
     const cracked = quoteBtn.classList.toggle("cracked");
     if (cracked) {
-      modalQuote.innerHTML = "";
       const p = document.createElement("p");
       p.textContent = getQuoteOfTheDay();
       const small = document.createElement("small");
       small.textContent = `Quote van ${new Date().toLocaleDateString("nl-NL", { day: "numeric", month: "long" })} · morgen weer een nieuwe`;
-      modalQuote.append(p, small);
+      modalQuote.replaceChildren(p, small);
       modalQuote.classList.add("show");
       Sound.sfx("crack");
       const { x, y } = centerOf(quoteBtn);
@@ -869,49 +1072,30 @@ function setupQuote() {
   });
 }
 
-/* ---------- Verrassing ---------- */
-function setupSurprise() {
-  const dialog = $("#surpriseModal");
-  const envelope = $("#envelope");
-  const surpriseBtn = $("#surpriseBtn");
-
-  surpriseBtn.addEventListener("click", (event) => {
-    event.preventDefault();
-    envelope.classList.remove("open", "reveal");
-    dialog.classList.remove("revealed");
-    dialog.showModal();
-  });
-
-  envelope.addEventListener("click", () => {
-    if (envelope.classList.contains("open")) return;
-    envelope.classList.add("open");
-    Sound.sfx("chime");
-    setTimeout(() => {
-      envelope.classList.add("reveal");
-      dialog.classList.add("revealed");
-      confetti(innerWidth / 2, innerHeight / 2, { count: 70 });
-    }, 700);
-  });
-
-  dialog.addEventListener("click", (e) => {
-    if (e.target.closest("[data-close]") || e.target === dialog) dialog.close();
-  });
+/* ---------- Secties laten opkomen bij het scrollen ---------- */
+function setupReveal() {
+  const els = document.querySelectorAll(".reveal");
+  if (!("IntersectionObserver" in window)) { els.forEach((el) => el.classList.add("in")); return; }
+  const io = new IntersectionObserver((entries) => {
+    for (const e of entries) if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); }
+  }, { threshold: 0.15 });
+  els.forEach((el) => io.observe(el));
 }
 
 /* =========================================================
    Login
    ========================================================= */
 let cafeOpened = false;
-let loginRain;
+let loginWeather;
 
 function openCafe() {
   if (cafeOpened) return;
   cafeOpened = true;
   $("#site-content").hidden = false;
-  if (loginRain) loginRain.stop();
+  if (loginWeather) loginWeather.stop();
 
-  applyTimeOfDay();
-  setupHeroText();
+  setupTexts();
+  buildGarland();
   buildSkyline();
   buildBokeh();
   buildMotes();
@@ -920,9 +1104,9 @@ function openCafe() {
   setupChorePicker();
   startRelationshipCounter();
   setupQuote();
-  setupSurprise();
+  setupReveal();
 
-  new Rain($("#windowRain"), { density: 0.9, glass: true, wind: 0.12 }).start();
+  new Weather($("#windowWeather"), { ...S.weather, wind: 0.12 }).start();
 }
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -938,8 +1122,8 @@ document.addEventListener("DOMContentLoaded", () => {
     return;
   }
 
-  loginRain = new Rain($("#loginRain"), { density: 1.2 });
-  loginRain.start();
+  loginWeather = new Weather($("#loginWeather"), S.loginWeather);
+  loginWeather.start();
   passwordInput.focus();
 
   form.addEventListener("submit", (e) => {

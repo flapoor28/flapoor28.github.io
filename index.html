@@ -6,11 +6,22 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#1a1420">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>☕</text></svg>">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧀</text></svg>">
+
+  <!-- Seizoen meteen zetten (te testen met ?seizoen=winter|lente|zomer|herfst) -->
+  <script>
+    (function () {
+      var map = { winter: "winter", lente: "spring", zomer: "summer", herfst: "autumn" };
+      var forced = new URLSearchParams(location.search).get("seizoen");
+      var m = new Date().getMonth();
+      var auto = (m === 11 || m < 2) ? "winter" : m < 5 ? "spring" : m < 8 ? "summer" : "autumn";
+      document.documentElement.dataset.season = map[forced] || auto;
+    })();
+  </script>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Courier+Prime&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,700;1,9..144,400&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Courier+Prime:wght@400;700&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,700;1,9..144,400&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
 
   <link rel="stylesheet" href="style.css">
 </head>
@@ -18,31 +29,33 @@
 
 <!-- ============ DE VOORDEUR (login) ============ -->
 <div id="login-screen" class="login">
-  <canvas class="rain-canvas" id="loginRain" aria-hidden="true"></canvas>
+  <canvas class="weather-canvas" id="loginWeather" aria-hidden="true"></canvas>
   <div class="street-glow" aria-hidden="true"></div>
+  <div class="street-snow" aria-hidden="true"></div>
 
   <div class="storefront">
     <div class="neon" aria-hidden="true">Café <span>Flapoor</span></div>
 
     <div class="door-wrap">
+      <div class="door-inside" aria-hidden="true"></div>
       <div class="door" id="door">
         <div class="door-window">
           <div class="door-window-glow"></div>
         </div>
+        <div class="wreath" aria-hidden="true"><span class="bow"></span></div>
         <div class="door-sign" id="doorSign">
           <div class="sign-face sign-closed">Gesloten</div>
           <div class="sign-face sign-open">Open ♥</div>
         </div>
         <div class="door-handle"></div>
       </div>
-      <div class="door-inside" aria-hidden="true"></div>
     </div>
 
     <form class="password-form" id="loginForm" autocomplete="off">
       <label for="passwordInput">Geheime code om binnen te komen</label>
       <input type="password" id="passwordInput" placeholder="••••••••" autocomplete="current-password" required>
       <button type="submit" class="btn btn-amber">Kom binnen</button>
-      <p id="error" class="error" role="alert" hidden>Hmm, dat is niet de geheime code ☔</p>
+      <p id="error" class="error" role="alert" hidden>Hmm, dat is niet de geheime code</p>
     </form>
   </div>
 </div>
@@ -50,20 +63,9 @@
 <!-- ============ HET CAFÉ ============ -->
 <div id="site-content" class="site" hidden>
 
-  <header class="topbar">
-    <div class="brand">Café <span>Flapoor</span></div>
-    <div class="sound-controls" role="group" aria-label="Geluid">
-      <button class="chip" id="rainToggle" aria-pressed="false" title="Regen aan/uit">
-        <span aria-hidden="true">🌧️</span> <span class="chip-label">Regen</span>
-      </button>
-      <button class="chip" id="musicToggle" aria-pressed="false" title="Muziek aan/uit">
-        <span aria-hidden="true">🎶</span> <span class="chip-label">Muziek</span>
-      </button>
-    </div>
-  </header>
-
-  <!-- Scène -->
   <section class="scene" id="scene">
+    <div class="garland" id="garland" aria-hidden="true"></div>
+
     <div class="lamp" aria-hidden="true">
       <div class="lamp-cord"></div>
       <div class="lamp-shade"></div>
@@ -74,22 +76,28 @@
 
     <div class="scene-grid">
       <div class="hero-text">
-        <p class="kicker">Vanavond geopend, speciaal voor jou</p>
+        <div class="neon neon-wall" aria-label="Café Flapoor">Café <span>Flapoor</span></div>
+        <p class="kicker" id="kicker">Welkom in Café Flapoor</p>
         <h1 id="greeting">Goedemorgen mevrouw..</h1>
-        <p id="heroIntro">Zoals je wellicht weet is het vandaag valentijnsdag! Om deze mooie dag samen te vieren heb ik een kleine verrassing voor je, klik maar raak!</p>
-        <button id="surpriseBtn" class="btn btn-rose btn-lg">
-          <span aria-hidden="true">🎁</span> Klik voor je verrassing!
-        </button>
+        <p id="heroIntro">Kom binnen, hang je jas maar op en ga lekker bij het raam zitten.</p>
+        <a href="#chores" class="btn btn-rose btn-lg">Schuif aan <span aria-hidden="true">↓</span></a>
+        <p class="hint">Psst... tik eens op de spulletjes op tafel</p>
       </div>
 
       <div class="window-wrap">
+        <div class="curtain-rod" aria-hidden="true"></div>
+        <div class="curtain curtain-left" aria-hidden="true"><span class="tieback"></span></div>
+        <div class="curtain curtain-right" aria-hidden="true"><span class="tieback"></span></div>
+
         <div class="window" id="cafeWindow">
           <div class="sky" id="sky"></div>
-          <div class="moon" aria-hidden="true"></div>
+          <button class="moon" aria-label="De maan, doe een wens"></button>
           <svg class="skyline" id="skyline" viewBox="0 0 600 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
           <div class="bokeh" id="bokeh" aria-hidden="true"></div>
-          <canvas class="rain-canvas" id="windowRain" aria-hidden="true"></canvas>
-          <div class="glass-fog" aria-hidden="true"></div>
+          <canvas class="weather-canvas" id="windowWeather" aria-hidden="true"></canvas>
+          <div class="snowdrift" aria-hidden="true"></div>
+          <div class="frost" aria-hidden="true"></div>
+          <div class="glass-sheen" aria-hidden="true"></div>
           <div class="mullion mullion-v" aria-hidden="true"></div>
           <div class="mullion mullion-h" aria-hidden="true"></div>
         </div>
@@ -105,71 +113,155 @@
     <div class="table">
       <div class="table-items">
 
+        <!-- Plantje, per seizoen anders -->
         <div class="plant" aria-hidden="true">
-          <svg viewBox="0 0 80 110">
-            <g class="leaves">
-              <path d="M40 70 C20 60 10 40 18 22 C30 34 38 50 40 70Z" fill="#6f9a6a"/>
-              <path d="M40 70 C60 58 70 38 62 18 C50 32 42 50 40 70Z" fill="#82ad7a"/>
-              <path d="M40 72 C36 48 38 26 44 8 C50 28 46 50 40 72Z" fill="#5d8a5b"/>
+          <svg viewBox="0 0 90 120">
+            <!-- winter: kerstboompje -->
+            <g class="pl pl-winter">
+              <path d="M45 6 L68 44 H22Z" fill="#3f7a55"/>
+              <path d="M45 24 L74 66 H16Z" fill="#356b49"/>
+              <path d="M45 44 L80 86 H10Z" fill="#2d5d3f"/>
+              <path d="M45 0 l3 6 h6 l-5 4 2 6 -6 -4 -6 4 2 -6 -5 -4 h6z" fill="#ffd36b"/>
+              <g class="tree-lights">
+                <circle cx="38" cy="38" r="2.4" fill="#ff6b6b"/><circle cx="54" cy="44" r="2.4" fill="#ffd36b"/>
+                <circle cx="30" cy="60" r="2.4" fill="#ffd36b"/><circle cx="50" cy="62" r="2.4" fill="#7ec8ff"/>
+                <circle cx="62" cy="76" r="2.4" fill="#ff6b6b"/><circle cx="26" cy="80" r="2.4" fill="#7ec8ff"/>
+                <circle cx="44" cy="80" r="2.4" fill="#ff6b6b"/>
+              </g>
             </g>
-            <path d="M22 70 H58 L53 106 H27Z" fill="#c9774f"/>
-            <rect x="19" y="66" width="42" height="9" rx="3" fill="#d98a5f"/>
+            <!-- lente: tulpen -->
+            <g class="pl pl-spring">
+              <path d="M30 88 C30 60 26 46 24 34" stroke="#5d8a5b" stroke-width="3" fill="none"/>
+              <path d="M45 88 C45 60 46 40 46 22" stroke="#5d8a5b" stroke-width="3" fill="none"/>
+              <path d="M60 88 C60 62 64 48 66 36" stroke="#5d8a5b" stroke-width="3" fill="none"/>
+              <path d="M36 88 C20 76 20 62 24 56 C32 66 36 76 36 88Z" fill="#6f9a6a"/>
+              <path d="M54 88 C70 76 72 62 68 56 C60 66 56 76 54 88Z" fill="#6f9a6a"/>
+              <path d="M17 34 C17 20 24 18 24 18 C24 18 31 20 31 34 C31 40 17 40 17 34Z" fill="#ff7d8f"/>
+              <path d="M39 22 C39 8 46 6 46 6 C46 6 53 8 53 22 C53 28 39 28 39 22Z" fill="#ffd36b"/>
+              <path d="M59 36 C59 22 66 20 66 20 C66 20 73 22 73 36 C73 42 59 42 59 36Z" fill="#e85d75"/>
+            </g>
+            <!-- zomer: zonnebloem -->
+            <g class="pl pl-summer">
+              <path d="M45 88 C45 70 44 54 45 38" stroke="#5d8a5b" stroke-width="4" fill="none"/>
+              <path d="M45 72 C30 70 22 60 22 52 C34 54 42 62 45 72Z" fill="#6f9a6a"/>
+              <path d="M45 64 C60 62 68 52 68 44 C56 46 48 54 45 64Z" fill="#82ad7a"/>
+              <g class="sunflower">
+                <g fill="#ffc93c">
+                  <ellipse cx="45" cy="16" rx="5" ry="10"/><ellipse cx="45" cy="44" rx="5" ry="10"/>
+                  <ellipse cx="31" cy="30" rx="10" ry="5"/><ellipse cx="59" cy="30" rx="10" ry="5"/>
+                  <ellipse cx="35" cy="20" rx="5" ry="10" transform="rotate(-45 35 20)"/><ellipse cx="55" cy="40" rx="5" ry="10" transform="rotate(-45 55 40)"/>
+                  <ellipse cx="55" cy="20" rx="5" ry="10" transform="rotate(45 55 20)"/><ellipse cx="35" cy="40" rx="5" ry="10" transform="rotate(45 35 40)"/>
+                </g>
+                <circle cx="45" cy="30" r="9" fill="#7a4a24"/>
+                <circle cx="45" cy="30" r="5" fill="#5e3618"/>
+              </g>
+            </g>
+            <!-- herfst: plantje in herfstkleuren -->
+            <g class="pl pl-autumn">
+              <g class="leaves">
+                <path d="M45 82 C25 72 15 52 23 34 C35 46 43 62 45 82Z" fill="#d9773a"/>
+                <path d="M45 82 C65 70 75 50 67 30 C55 44 47 62 45 82Z" fill="#e8a23c"/>
+                <path d="M45 84 C41 60 43 38 49 20 C55 40 51 62 45 84Z" fill="#b8502e"/>
+              </g>
+            </g>
+            <path d="M24 84 H66 L61 116 H29Z" fill="#c9774f"/>
+            <rect x="21" y="80" width="48" height="9" rx="3" fill="#d98a5f"/>
           </svg>
         </div>
 
-        <button class="candle" id="candle" aria-label="Kaarsje aan of uit">
+        <button class="candle" id="candle" aria-label="Kaarsje uitblazen of aansteken">
           <span class="flame" aria-hidden="true"></span>
           <span class="candle-glow" aria-hidden="true"></span>
           <span class="candle-body" aria-hidden="true"></span>
         </button>
 
-        <button class="cup" id="cup" aria-label="Koffie, met liefde gezet">
-          <svg viewBox="0 0 120 130" aria-hidden="true">
+        <!-- Kaastengels uit de frituur -->
+        <button class="snack" id="snack" aria-label="Kaastengels uit de frituur, pak er een">
+          <svg viewBox="0 0 180 140" aria-hidden="true">
+            <defs>
+              <linearGradient id="stickGrad" x1="0" x2="1">
+                <stop offset="0" stop-color="#c47a26"/>
+                <stop offset=".45" stop-color="#f0b452"/>
+                <stop offset="1" stop-color="#b86d1f"/>
+              </linearGradient>
+              <pattern id="check" width="16" height="16" patternUnits="userSpaceOnUse">
+                <rect width="16" height="16" fill="#fff6ec"/>
+                <rect width="8" height="8" fill="#e2504f"/>
+                <rect x="8" y="8" width="8" height="8" fill="#e2504f"/>
+              </pattern>
+              <g id="stick">
+                <rect x="-8" y="-76" width="16" height="80" rx="8" fill="url(#stickGrad)"/>
+                <g stroke="#ffd98a" stroke-width="2" stroke-linecap="round" opacity=".75">
+                  <path d="M-7 -60 L7 -66"/><path d="M-7 -46 L7 -52"/><path d="M-7 -32 L7 -38"/><path d="M-7 -18 L7 -24"/>
+                </g>
+                <g stroke="#9a5714" stroke-width="1.2" stroke-linecap="round" opacity=".5">
+                  <path d="M-7 -54 L7 -60"/><path d="M-7 -40 L7 -46"/><path d="M-7 -26 L7 -32"/>
+                </g>
+                <path d="M-6 -74 C-4 -84 4 -84 6 -74 C8 -70 4 -66 2 -70 C1 -64 -3 -64 -3 -70 C-6 -68 -8 -71 -6 -74Z" fill="#ffd94d"/>
+              </g>
+            </defs>
+
             <g class="steam">
-              <path class="s1" d="M44 48 C36 38 52 30 44 18 C38 10 48 4 46 0" />
-              <path class="s2" d="M60 48 C52 36 68 28 60 16 C54 8 64 2 62 -4" />
-              <path class="s3" d="M76 48 C68 38 84 30 76 18 C70 10 80 4 78 0" />
+              <path class="s1" d="M60 30 C52 20 68 12 60 0" />
+              <path class="s2" d="M80 26 C72 14 88 6 80 -6" />
+              <path class="s3" d="M100 30 C92 20 108 12 100 0" />
             </g>
-            <path class="steam-heart" d="M60 40 C60 40 40 28 40 16 C40 8 48 4 54 8 C57 10 59 13 60 15 C61 13 63 10 66 8 C72 4 80 8 80 16 C80 28 60 40 60 40Z" />
-            <ellipse cx="60" cy="122" rx="48" ry="7" fill="#e9dccb"/>
-            <path d="M24 56 H96 L90 112 C89 118 84 121 78 121 H42 C36 121 31 118 30 112Z" fill="#f4ebe0"/>
-            <path d="M96 66 C114 66 114 98 92 98" fill="none" stroke="#f4ebe0" stroke-width="8" stroke-linecap="round"/>
-            <ellipse cx="60" cy="57" rx="36" ry="7" fill="#7a4a2e"/>
-            <path d="M60 62 C60 62 51 57 51 53 C51 50 54 49 56 50.5 C57.5 51.5 59 53 60 54 C61 53 62.5 51.5 64 50.5 C66 49 69 50 69 53 C69 57 60 62 60 62Z" fill="#e8cfae"/>
-            <path d="M30 80 H90" stroke="#ff8a98" stroke-width="5" opacity=".7"/>
+
+            <g transform="translate(50 108) rotate(-26)"><g class="stengel"><use href="#stick"/></g></g>
+            <g transform="translate(66 108) rotate(-10)"><g class="stengel"><use href="#stick"/></g></g>
+            <g transform="translate(80 110) rotate(4)"><g class="stengel"><use href="#stick"/></g></g>
+            <g transform="translate(94 108) rotate(16)"><g class="stengel"><use href="#stick"/></g></g>
+            <g transform="translate(108 108) rotate(30)"><g class="stengel"><use href="#stick"/></g></g>
+
+            <ellipse cx="78" cy="134" rx="62" ry="5" fill="rgba(0,0,0,.25)"/>
+            <path d="M22 86 H134 L122 132 H34Z" fill="url(#check)"/>
+            <path d="M22 86 H134 L132 94 H24Z" fill="#c9403f" opacity=".35"/>
+            <path d="M22 86 H134" stroke="#fff6ec" stroke-width="3" stroke-linecap="round"/>
+
+            <!-- bakje dipsaus -->
+            <ellipse cx="156" cy="128" rx="20" ry="7" fill="rgba(0,0,0,.25)"/>
+            <path d="M138 112 H174 L170 128 C169 131 165 132 162 132 H150 C147 132 143 131 142 128Z" fill="#f4ebe0"/>
+            <ellipse cx="156" cy="112" rx="18" ry="5" fill="#f4ebe0"/>
+            <ellipse cx="156" cy="112.5" rx="15" ry="3.8" fill="#e8563a"/>
+            <ellipse cx="151" cy="111.5" rx="4" ry="1.2" fill="#ff9a7a" opacity=".8"/>
           </svg>
         </button>
 
         <button class="cat" id="cat" aria-label="Ollie de circuskat, aai hem maar">
-          <span class="cat-name" aria-hidden="true">Ollie</span>
-          <svg viewBox="0 0 200 120" aria-hidden="true">
-            <path class="cat-tail" d="M150 100 C185 100 192 70 176 58" fill="none" stroke="#3b3346" stroke-width="12" stroke-linecap="round"/>
-            <ellipse cx="105" cy="88" rx="62" ry="30" fill="#3b3346"/>
-            <ellipse cx="100" cy="92" rx="40" ry="18" fill="#4a4157"/>
+          <svg viewBox="0 0 200 124" aria-hidden="true">
+            <path class="cat-tail" d="M150 104 C185 104 192 74 176 62" fill="none" stroke="#3b3346" stroke-width="12" stroke-linecap="round"/>
+            <ellipse class="cat-body" cx="105" cy="92" rx="62" ry="30" fill="#3b3346"/>
+            <ellipse cx="100" cy="96" rx="40" ry="18" fill="#4a4157"/>
             <g class="cat-head">
-              <path d="M38 62 L44 32 L62 50Z" fill="#3b3346"/>
-              <path d="M82 50 L98 32 L100 64Z" fill="#3b3346"/>
-              <path d="M45 40 L48 52 L56 49Z" fill="#e79aa6"/>
-              <path d="M92 40 L88 52 L96 56Z" fill="#e79aa6"/>
-              <ellipse cx="70" cy="72" rx="34" ry="28" fill="#3b3346"/>
+              <path d="M38 66 L44 36 L62 54Z" fill="#3b3346"/>
+              <path d="M82 54 L98 36 L100 68Z" fill="#3b3346"/>
+              <path d="M45 44 L48 56 L56 53Z" fill="#e79aa6"/>
+              <path d="M92 44 L88 56 L96 60Z" fill="#e79aa6"/>
+              <ellipse cx="70" cy="76" rx="34" ry="28" fill="#3b3346"/>
               <g class="eyes-closed" stroke="#d9cfe6" stroke-width="2.5" fill="none" stroke-linecap="round">
-                <path d="M54 70 Q59 75 64 70"/>
-                <path d="M76 70 Q81 75 86 70"/>
+                <path d="M54 74 Q59 79 64 74"/>
+                <path d="M76 74 Q81 79 86 74"/>
               </g>
               <g class="eyes-open">
-                <ellipse cx="59" cy="70" rx="5" ry="6" fill="#f4d36b"/>
-                <ellipse cx="81" cy="70" rx="5" ry="6" fill="#f4d36b"/>
-                <ellipse cx="59" cy="71" rx="1.8" ry="4.5" fill="#1d1724"/>
-                <ellipse cx="81" cy="71" rx="1.8" ry="4.5" fill="#1d1724"/>
+                <ellipse cx="59" cy="74" rx="5" ry="6" fill="#f4d36b"/>
+                <ellipse cx="81" cy="74" rx="5" ry="6" fill="#f4d36b"/>
+                <ellipse cx="59" cy="75" rx="1.8" ry="4.5" fill="#1d1724"/>
+                <ellipse cx="81" cy="75" rx="1.8" ry="4.5" fill="#1d1724"/>
               </g>
-              <path d="M67 79 L73 79 L70 83Z" fill="#e79aa6"/>
+              <path d="M67 83 L73 83 L70 87Z" fill="#e79aa6"/>
               <g stroke="#9e93ad" stroke-width="1.4" stroke-linecap="round">
-                <path d="M50 82 L30 79"/><path d="M50 86 L31 89"/>
-                <path d="M90 82 L110 79"/><path d="M90 86 L109 89"/>
+                <path d="M50 86 L30 83"/><path d="M50 90 L31 93"/>
+                <path d="M90 86 L110 83"/><path d="M90 90 L109 93"/>
               </g>
             </g>
-            <ellipse cx="66" cy="110" rx="14" ry="6" fill="#4a4157"/>
-            <ellipse cx="92" cy="112" rx="14" ry="6" fill="#4a4157"/>
+            <!-- sjaaltje in de winter -->
+            <g class="scarf">
+              <path d="M44 98 C56 108 86 108 98 96 L101 104 C88 116 54 116 40 106Z" fill="#d6455b"/>
+              <path d="M84 104 L92 122 L100 119 L94 102Z" fill="#c23a50"/>
+              <path d="M50 102 L52 110 M62 106 L63 113 M74 107 L74 114 M86 104 L88 111" stroke="#f6e2c8" stroke-width="2.5" stroke-linecap="round"/>
+            </g>
+            <ellipse cx="66" cy="114" rx="14" ry="6" fill="#4a4157"/>
+            <ellipse cx="92" cy="116" rx="14" ry="6" fill="#4a4157"/>
           </svg>
         </button>
 
@@ -179,46 +271,51 @@
 
   <!-- Wie moet er aan de bak -->
   <section class="section section-chores" id="chores">
-    <div class="section-inner">
+    <div class="section-inner reveal">
+      <p class="section-kicker">Bestelling van vandaag</p>
       <h2>Bepaal hieronder direct wie er aan de bak moet...</h2>
       <p class="lead">Zoals je weet doen wij vaak een potje steen/papier/schaar om te bepalen wie een klusje moet doen, alleen weet jij ook dat dit niet altijd in jouw voordeel werkt. Om dit meer in balans te brengen heb ik een tool gemaakt die direct één van ons 2 uitkiest.</p>
 
-      <div class="order-station">
-        <div class="ticket">
-          <div class="ticket-head">
-            <span>Bestelbon</span>
-            <span id="ticketNo">#001</span>
+      <div class="counter-top">
+        <div class="order-station">
+          <div class="ticket">
+            <span class="ticket-pin" aria-hidden="true"></span>
+            <div class="ticket-head">
+              <span>Bestelbon</span>
+              <span id="ticketNo">#001</span>
+            </div>
+            <div class="ticket-line">Klusje voor:</div>
+            <div class="reel" aria-live="polite">
+              <div class="reel-strip" id="reelStrip"><div class="reel-item">???</div></div>
+            </div>
+            <div class="ticket-foot">Geen bezwaar mogelijk</div>
           </div>
-          <div class="ticket-line">Klusje voor:</div>
-          <div class="reel" aria-live="polite">
-            <div class="reel-strip" id="reelStrip"><div class="reel-item">???</div></div>
-          </div>
-          <div class="ticket-foot">Geen bezwaar mogelijk</div>
-        </div>
 
-        <button id="pickNameBtn" class="bell" aria-label="Wie moet er aan de bak?">
-          <svg viewBox="0 0 120 100" aria-hidden="true">
-            <rect x="56" y="6" width="8" height="12" rx="3" fill="#caa25a"/>
-            <path d="M14 78 C14 40 34 18 60 18 C86 18 106 40 106 78Z" fill="url(#bellGrad)"/>
-            <path d="M30 60 C32 44 42 32 56 28" stroke="#fff6d8" stroke-width="5" stroke-linecap="round" fill="none" opacity=".55"/>
-            <rect x="4" y="78" width="112" height="12" rx="6" fill="#8a6a3a"/>
-            <defs>
-              <linearGradient id="bellGrad" x1="0" x2="1">
-                <stop offset="0" stop-color="#f3cf7a"/>
-                <stop offset=".55" stop-color="#d9a94e"/>
-                <stop offset="1" stop-color="#9c7432"/>
-              </linearGradient>
-            </defs>
-          </svg>
-          <span class="bell-label">Wie moet er aan de bak?</span>
-        </button>
+          <button id="pickNameBtn" class="bell" aria-label="Wie moet er aan de bak?">
+            <svg viewBox="0 0 120 100" aria-hidden="true">
+              <defs>
+                <linearGradient id="bellGrad" x1="0" x2="1">
+                  <stop offset="0" stop-color="#f3cf7a"/>
+                  <stop offset=".55" stop-color="#d9a94e"/>
+                  <stop offset="1" stop-color="#9c7432"/>
+                </linearGradient>
+              </defs>
+              <rect x="56" y="6" width="8" height="12" rx="3" fill="#caa25a"/>
+              <path d="M14 78 C14 40 34 18 60 18 C86 18 106 40 106 78Z" fill="url(#bellGrad)"/>
+              <path d="M30 60 C32 44 42 32 56 28" stroke="#fff6d8" stroke-width="5" stroke-linecap="round" fill="none" opacity=".55"/>
+              <rect x="4" y="78" width="112" height="12" rx="6" fill="#8a6a3a"/>
+            </svg>
+            <span class="bell-label">Wie moet er aan de bak?</span>
+          </button>
+        </div>
       </div>
     </div>
   </section>
 
   <!-- Relatieteller -->
   <section class="section section-counter relationship-counter" id="counter">
-    <div class="section-inner">
+    <div class="section-inner reveal">
+      <p class="section-kicker">De rekening, alstublieft</p>
       <h2>Hoelang zijn we al samen? <span class="beat" aria-hidden="true">❤️</span></h2>
 
       <div class="receipt">
@@ -229,12 +326,12 @@
         <div class="receipt-big" id="relationshipTimer">Laden...</div>
         <dl class="receipt-lines">
           <div><dt>Samen sinds</dt><dd id="rYmd">-</dd></div>
-          <div><dt>Kopjes koffie samen</dt><dd id="rCoffee">-</dd></div>
           <div><dt>Keer welterusten gezegd</dt><dd id="rNights">-</dd></div>
           <div><dt>Hartslagen voor jou</dt><dd id="rBeats">-</dd></div>
+          <div><dt>Kaastengels gedeeld</dt><dd>Nooit genoeg</dd></div>
           <div><dt>Volgende jaardag over</dt><dd id="rNext">-</dd></div>
         </dl>
-        <div class="receipt-total"><span>TOTAAL</span><span>Onbetaalbaar ♥</span></div>
+        <div class="receipt-total"><span>After dinner dips</span><span>Ontelbaar</span></div>
         <p class="receipt-foot">Wat vliegt de tijd dan ook he...</p>
       </div>
     </div>
@@ -242,14 +339,33 @@
 
   <!-- Quote van de dag -->
   <section class="section section-quote" id="quote">
-    <div class="section-inner">
+    <div class="section-inner reveal">
+      <p class="section-kicker">En als toetje...</p>
       <h2>Vrolijk jezelf wat op, en bekijk de quote van de dag.</h2>
       <p class="lead">Elke dag een nieuw gelukskoekje. Tik erop om hem open te breken.</p>
 
       <div class="fortune">
         <button id="quoteBtn" class="cookie" aria-label="Quote van de dag">
-          <span class="cookie-half cookie-left" aria-hidden="true"></span>
-          <span class="cookie-half cookie-right" aria-hidden="true"></span>
+          <svg viewBox="0 0 220 150" aria-hidden="true">
+            <defs>
+              <radialGradient id="cookieGrad" cx=".4" cy=".35" r=".8">
+                <stop offset="0" stop-color="#f7d58e"/>
+                <stop offset=".6" stop-color="#e2a750"/>
+                <stop offset="1" stop-color="#b97b30"/>
+              </radialGradient>
+            </defs>
+            <ellipse cx="110" cy="132" rx="96" ry="12" fill="#f1e6d6"/>
+            <ellipse cx="110" cy="130" rx="80" ry="8" fill="#e4d6c2"/>
+            <g class="cookie-half cookie-left">
+              <path d="M110 40 C82 18 30 30 22 78 C18 104 44 122 70 112 C88 104 100 90 110 86 Z" fill="url(#cookieGrad)"/>
+              <path d="M104 52 C80 44 50 56 44 88" stroke="#c98a3c" stroke-width="3" fill="none" stroke-linecap="round" opacity=".6"/>
+              <path d="M40 60 C46 48 58 42 70 40" stroke="#fff1cc" stroke-width="4" fill="none" stroke-linecap="round" opacity=".5"/>
+            </g>
+            <g class="cookie-half cookie-right">
+              <path d="M110 40 C138 18 190 30 198 78 C202 104 176 122 150 112 C132 104 120 90 110 86 Z" fill="url(#cookieGrad)"/>
+              <path d="M116 52 C140 44 170 56 176 88" stroke="#c98a3c" stroke-width="3" fill="none" stroke-linecap="round" opacity=".6"/>
+            </g>
+          </svg>
         </button>
         <div class="fortune-paper" id="modalQuote" aria-live="polite"></div>
       </div>
@@ -257,27 +373,21 @@
   </section>
 
   <footer class="footer">
-    <p class="footer-open">Elke dag open, juist als het regent</p>
+    <p class="footer-open" id="footerLine">Elke dag open, juist als het regent</p>
     <p class="mb-0">© 2026 - Flapoor BV</p>
   </footer>
 
-  <!-- Verrassing -->
-  <dialog id="surpriseModal" class="dialog">
-    <div class="envelope" id="envelope">
-      <div class="env-back"></div>
-      <div class="letter">
-        <p class="letter-title">Surprise Surprise!</p>
-        <p>Ik neem jou binnenkort mee uit eten!🍽️</p>
-        <p>De datum en het restaurant bepalen we samen.. 😉</p>
-        <img src="image-dinner.jpeg" alt="Een gezellig gedekte tafel voor twee">
-        <button type="button" class="btn btn-rose" data-close>Perfecto!</button>
-      </div>
-      <div class="env-front"></div>
-      <div class="env-flap"></div>
-      <div class="env-seal" aria-hidden="true">♥</div>
-    </div>
-    <button type="button" class="dialog-x" data-close aria-label="Sluiten">×</button>
-  </dialog>
+  <!-- Geluid -->
+  <div class="sound-dock" role="group" aria-label="Geluid">
+    <button class="dock-btn" id="ambientToggle" aria-pressed="false">
+      <span class="dock-icon" id="ambientIcon" aria-hidden="true">🌧️</span>
+      <span class="dock-label" id="ambientLabel">Regen</span>
+    </button>
+    <button class="dock-btn" id="musicToggle" aria-pressed="false">
+      <span class="dock-icon" aria-hidden="true">🎶</span>
+      <span class="dock-label">Muziek</span>
+    </button>
+  </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </div>
