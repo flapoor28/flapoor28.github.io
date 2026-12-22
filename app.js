@@ -653,6 +653,17 @@ const Sound = {
       osc.connect(formant).connect(g).connect(this.master);
       osc.start(t); vib.start(t); osc.stop(t + 0.8); vib.stop(t + 0.8);
     }
+    if (name === "stamp") {
+      const osc = ctx.createOscillator();
+      osc.frequency.setValueAtTime(140, t);
+      osc.frequency.exponentialRampToValueAtTime(50, t + 0.12);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.5, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
+      osc.connect(g).connect(this.master);
+      osc.start(t); osc.stop(t + 0.22);
+      this.burst(t, 900, 0.25, 0.08, "lowpass");
+    }
     if (name === "chalk") for (let i = 0; i < 3; i++) this.burst(t + i * 0.03, rand(3000, 6000), 0.05, 0.03, "highpass");
     if (name === "buzz") {
       const osc = ctx.createOscillator(); osc.type = "square"; osc.frequency.value = 110;
@@ -1155,6 +1166,167 @@ function setupQuote() {
   });
 }
 
+/* ---------- Stempelkaart ---------- */
+const REWARDS = [
+  { at: 10, text: "Een portie kaastengels", by: "Vers uit de frituur" },
+  { at: 25, text: "Een lunch samen", by: "Betaald door Bassie" },
+  { at: 50, text: "Een sushi-avond", by: "Geregeld door Bassie" },
+  { at: 100, text: "Een 3-gangendiner", by: "Door de chef van het huis" }
+];
+
+function setupStamps() {
+  const KEY = "flapoorStamps";
+  const d = new Date();
+  const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  let state;
+  try { state = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { state = {}; }
+  state = { count: 0, last: null, redeemed: [], ...state };
+
+  // maximaal één stempel per dag
+  const isNew = state.last !== today;
+  if (isNew) {
+    state.count++;
+    state.last = today;
+  }
+  const save = () => localStorage.setItem(KEY, JSON.stringify(state));
+  save();
+
+  const card = $("#loyaltyCard");
+  const grid = $("#stampGrid");
+  const dialog = $("#voucherDialog");
+  let openReward = null;
+
+  const plural = (n) => `${n} ${n === 1 ? "stempel" : "stempels"}`;
+
+  function renderCard(shown, animateLast) {
+    const cardIndex = Math.max(1, Math.ceil(state.count / 10));
+    const base = (cardIndex - 1) * 10;
+    grid.replaceChildren();
+    for (let i = 1; i <= 10; i++) {
+      const n = base + i;
+      const slot = document.createElement("div");
+      slot.className = "slot";
+      if (REWARDS.some((r) => r.at === n)) slot.classList.add("reward-slot");
+      slot.textContent = n;
+      if (n <= shown) {
+        const ink = document.createElement("span");
+        ink.className = "ink";
+        ink.textContent = REWARDS.some((r) => r.at === n) ? "🧀" : "♥";
+        ink.style.setProperty("--r", `${((n * 37) % 30) - 15}deg`);
+        if (animateLast && n === shown) ink.classList.add("new");
+        slot.textContent = "";
+        slot.appendChild(ink);
+      }
+      grid.appendChild(slot);
+    }
+    $("#cardNo").textContent = `Kaart ${cardIndex}`;
+    $("#stampStatus").textContent = `${plural(shown)} · volgende: morgen`;
+  }
+
+  function renderRewards(shown) {
+    const next = REWARDS.find((r) => r.at > shown);
+    const prevAt = [...REWARDS].reverse().find((r) => r.at <= shown)?.at || 0;
+    if (next) {
+      $("#progressBar").style.width = `${((shown - prevAt) / (next.at - prevAt)) * 100}%`;
+      $("#progressLabel").textContent = `Nog ${plural(next.at - shown)} tot: ${next.text.toLowerCase()}`;
+    } else {
+      $("#progressBar").style.width = "100%";
+      $("#progressLabel").textContent = "Alle beloningen verdiend! Je bent officieel stamgast.";
+    }
+
+    const list = $("#rewardList");
+    list.replaceChildren(...REWARDS.map((r) => {
+      const li = document.createElement("li");
+      li.className = "reward";
+      const earned = shown >= r.at;
+      const redeemed = state.redeemed.includes(r.at);
+      if (earned) li.classList.add(redeemed ? "redeemed" : "earned");
+
+      const count = document.createElement("span");
+      count.className = "reward-count";
+      count.textContent = r.at;
+      const text = document.createElement("span");
+      text.className = "reward-text";
+      text.textContent = r.text;
+      const by = document.createElement("small");
+      by.textContent = r.by;
+      text.appendChild(by);
+      li.append(count, text);
+
+      if (earned && !redeemed) {
+        const btn = document.createElement("button");
+        btn.className = "reward-btn";
+        btn.type = "button";
+        btn.textContent = "Bon bekijken";
+        btn.addEventListener("click", () => openVoucher(r));
+        li.appendChild(btn);
+      } else {
+        const st = document.createElement("span");
+        st.className = "reward-state";
+        st.textContent = redeemed ? "Ingeleverd ✓" : `nog ${r.at - shown}`;
+        li.appendChild(st);
+      }
+      return li;
+    }));
+  }
+
+  function openVoucher(r) {
+    openReward = r;
+    $("#voucherReward").textContent = r.text;
+    $("#voucherMeta").textContent = r.by;
+    dialog.showModal();
+  }
+
+  $("#voucherRedeem").addEventListener("click", () => {
+    if (openReward && !state.redeemed.includes(openReward.at)) {
+      state.redeemed.push(openReward.at);
+      save();
+      renderRewards(state.count);
+      toast("Bon ingeleverd. Geniet ervan! ♥");
+    }
+    dialog.close();
+  });
+  dialog.addEventListener("click", (e) => {
+    if (e.target === dialog || e.target.closest("[data-close]")) dialog.close();
+  });
+
+  if (!isNew) {
+    renderCard(state.count, false);
+    renderRewards(state.count);
+    return;
+  }
+
+  // nieuwe stempel: pas zetten als de kaart in beeld komt
+  renderCard(state.count - 1, false);
+  renderRewards(state.count - 1);
+  const stampNow = () => {
+    renderCard(state.count, true);
+    card.classList.add("thud");
+    setTimeout(() => {
+      Sound.sfx("stamp", true);
+      renderRewards(state.count);
+    }, 300);
+    const reward = REWARDS.find((r) => r.at === state.count);
+    if (reward) {
+      setTimeout(() => {
+        const { x, y } = centerOf(card);
+        confetti(x, y, { count: 50, items: ["🧀", "🎉", "✨", "💖"] });
+        toast("Gefeliciteerd, je hebt een bon verdiend!");
+        openVoucher(reward);
+      }, 1100);
+    } else {
+      setTimeout(() => toast("Stempel van vandaag binnen ✓"), 600);
+    }
+  };
+  if (!("IntersectionObserver" in window)) { stampNow(); return; }
+  const io = new IntersectionObserver(([entry]) => {
+    if (!entry.isIntersecting) return;
+    io.disconnect();
+    setTimeout(stampNow, 500);
+  }, { threshold: 0.6 });
+  io.observe(card);
+}
+
 /* ---------- Secties laten opkomen bij het scrollen ---------- */
 function setupReveal() {
   const els = document.querySelectorAll(".reveal");
@@ -1184,6 +1356,7 @@ function openCafe() {
   buildMotes();
   setupTableItems();
   setupSoundControls();
+  setupStamps();
   setupChorePicker();
   startRelationshipCounter();
   setupQuote();

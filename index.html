@@ -269,6 +269,50 @@
     </div>
   </section>
 
+  <!-- Stempelkaart -->
+  <section class="section section-stamps" id="stamps">
+    <div class="section-inner reveal">
+      <p class="section-kicker">Vaste gast</p>
+      <h2>Jouw stempelkaart</h2>
+      <p class="lead">Elke dag dat je langskomt in Café Flapoor krijg je een stempel. Spaar ze en verzilver je beloningen. Maximaal één stempel per dag, valsspelen heeft geen zin.</p>
+
+      <div class="stamp-area">
+        <div class="loyalty-card" id="loyaltyCard">
+          <div class="card-head">
+            <span class="card-brand">Café <span>Flapoor</span></span>
+            <span class="card-type">Klantenkaart</span>
+          </div>
+          <div class="card-name">Mevrouw Tielbeke</div>
+          <div class="stamp-grid" id="stampGrid"></div>
+          <div class="card-foot">
+            <span id="cardNo">Kaart 1</span>
+            <span id="stampStatus"></span>
+          </div>
+        </div>
+
+        <div class="rewards">
+          <div class="progress" aria-hidden="true"><div class="progress-bar" id="progressBar"></div></div>
+          <p class="progress-label" id="progressLabel"></p>
+          <ul class="reward-list" id="rewardList"></ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Waardebon -->
+  <dialog class="voucher-dialog" id="voucherDialog">
+    <div class="voucher">
+      <p class="voucher-kicker">Café Flapoor · Waardebon</p>
+      <p class="voucher-reward" id="voucherReward"></p>
+      <p class="voucher-meta" id="voucherMeta"></p>
+      <p class="voucher-note">Laat deze bon zien om hem te verzilveren.</p>
+      <div class="voucher-actions">
+        <button type="button" class="btn btn-rose" id="voucherRedeem">Ingeleverd</button>
+        <button type="button" class="btn btn-ghost" data-close autofocus>Sluiten</button>
+      </div>
+    </div>
+  </dialog>
+
   <!-- Wie moet er aan de bak -->
   <section class="section section-chores" id="chores">
     <div class="section-inner reveal">
