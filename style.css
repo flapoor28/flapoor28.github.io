@@ -577,7 +577,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   background: transparent; color: #9b3b47; transition: background .2s, transform .2s;
 }
 .objection:hover { background: #f6e3e3; }
-.objection.dodge { transform: translateX(var(--dodge, 40px)) rotate(var(--tilt, 6deg)); }
+
 
 .bell { background: none; border: 0; padding: 0; display: flex; flex-direction: column-reverse; align-items: center; gap: .9rem; margin-bottom: 0; }
 .bell svg { width: 130px; display: block; transition: transform .1s; filter: drop-shadow(0 10px 10px rgba(0,0,0,.4)); }
@@ -659,9 +659,6 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .board-text .cursor { display: inline-block; width: .08em; height: 1em; margin-left: .05em; background: #f3efe4; vertical-align: -.1em; animation: blink 1s steps(1) infinite; }
 @keyframes blink { 50% { opacity: 0; } }
 .board-meta { font-family: var(--font-mono); font-size: .78rem; letter-spacing: .08em; color: rgba(243,239,228,.55); }
-.board-price {
-  position: absolute; right: 18px; bottom: 12px; font-family: var(--font-hand); font-size: 1.15rem; color: rgba(255,179,160,.85); rotate: -4deg;
-}
 .board-ledge {
   position: absolute; left: 6%; right: 6%; bottom: -24px; height: 12px; border-radius: 3px;
   background: linear-gradient(#8a5a3e, #5a3824); box-shadow: 0 6px 10px rgba(0,0,0,.4);

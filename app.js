@@ -48,7 +48,7 @@ const SEASONS = {
     name: "Winter",
     weather: { snow: 1 },
     loginWeather: { snow: 1.2 },
-    intro: "Buiten sneeuwt het, binnen brandt de kaars en liggen de kaastengels warm in het bakje. Hang je jas op en kruip lekker bij het raam.",
+    intro: "Buiten is het donker, koud en grauw, binnen brandt de kaars en liggen de kaastengels warm in het bakkie.",
     footer: "Elke dag open, ook als het sneeuwt",
     ambient: null
   },
@@ -872,7 +872,7 @@ function setupTexts() {
 
 /* ---------- Spulletjes op tafel ---------- */
 function setupTableItems() {
-  // Ollie
+  // De kat
   const cat = $("#cat");
   let catTimer;
   cat.addEventListener("click", () => {
@@ -950,7 +950,7 @@ function setupTableItems() {
 
   // De oprichter
   const frame = $("#monkeyFrame");
-  const captions = ["De oprichter", "Werknemer van de maand", "Hoofd kaastengelinkoop", "Hij werkt hier niet echt", "De oprichter"];
+  const captions = ["De oprichter", "Werknemer van de maand", "Hoofd inkoop", "Hij werkt hier niet echt", "De oprichter"];
   let capIndex = 0;
   frame.addEventListener("click", () => {
     capIndex = (capIndex + 1) % captions.length;
@@ -1049,28 +1049,9 @@ function setupChorePicker() {
 
   // Bezwaar maken (kansloos)
   const objection = $("#objectionBtn");
-  const verdicts = [
-    "Bezwaar ontvangen. En afgewezen.",
-    "De rechter is Ollie. Ollie zegt: mauw (= nee).",
-    "Uw bezwaar is doorgestuurd naar de prullenbak.",
-    "Bezwaar afgewezen. Fijne afwas nog!",
-    "Formulier B-52 ontbreekt. Afgewezen.",
-    "Hahaha. Nee."
-  ];
-  let objections = 0;
   objection.addEventListener("click", () => {
-    objections++;
     Sound.sfx("buzz", true);
-    if (objections % 3 === 0) {
-      // af en toe rent de knop weg
-      objection.style.setProperty("--dodge", `${pick([-60, 60])}px`);
-      objection.style.setProperty("--tilt", `${pick([-10, 10])}deg`);
-      objection.classList.add("dodge");
-      setTimeout(() => objection.classList.remove("dodge"), 900);
-      toast("Nice try");
-    } else {
-      toast(pick(verdicts));
-    }
+    toast("Dacht het even niet mafkees");
   });
 }
 
@@ -1224,16 +1205,6 @@ document.addEventListener("DOMContentLoaded", () => {
     return;
   }
 
-  const wrongMessages = [
-    "Hmm, dat is niet de geheime code",
-    "Ook niet. Probeer het nog eens",
-    "Tip: het is niet 'kaastengel'",
-    "Ollie weet hem ook niet, die is al gaan slapen",
-    "Zal ik Chris even voor je bellen?",
-    "Oké, dit wordt een beetje gênant..."
-  ];
-  let wrongTries = 0;
-
   loginWeather = new Weather($("#loginWeather"), S.loginWeather);
   loginWeather.start();
   passwordInput.focus();
@@ -1252,8 +1223,6 @@ document.addEventListener("DOMContentLoaded", () => {
         setTimeout(() => loginScreen.remove(), 1000);
       }, 1700);
     } else {
-      wrongTries++;
-      error.textContent = wrongMessages[Math.min(wrongTries - 1, wrongMessages.length - 1)];
       error.hidden = false;
       const sign = $("#doorSign");
       sign.classList.remove("shake"); void sign.offsetWidth; sign.classList.add("shake");
