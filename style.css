@@ -20,9 +20,9 @@
   --b1: #ffe3a6; --b2: #ffb35c; --b3: #ff7d8f; --b4: #fff4d6;
   --curtain-1: #8e3b46; --curtain-2: #a8495a; --curtain-3: #74303b;
 
-  --font-display: "Fraunces", Georgia, serif;
-  --font-hand: "Caveat", "Comic Sans MS", cursive;
-  --font-body: "Nunito", system-ui, sans-serif;
+  --font-display: "Outfit", system-ui, sans-serif;
+  --font-hand: "Caveat", "Comic Sans MS", cursive; /* alleen voor het krijtbord */
+  --font-body: "Barlow", system-ui, sans-serif;
   --font-mono: "Courier Prime", ui-monospace, monospace;
 }
 
@@ -55,7 +55,7 @@ body {
   overflow-x: hidden;
 }
 [hidden] { display: none !important; }
-h1, h2 { font-family: var(--font-display); font-weight: 700; line-height: 1.15; margin: 0 0 .5em; }
+h1, h2 { font-family: var(--font-display); font-weight: 600; line-height: 1.12; letter-spacing: -.015em; margin: 0 0 .5em; }
 button { font: inherit; color: inherit; cursor: pointer; }
 .mb-0 { margin-bottom: 0; }
 
@@ -63,7 +63,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .btn {
   display: inline-flex; align-items: center; gap: .5em;
   border: 0; border-radius: 999px; padding: .75em 1.4em;
-  font-weight: 700; text-decoration: none;
+  font-family: var(--font-display); font-weight: 600; letter-spacing: .01em; text-decoration: none;
   transition: transform .2s ease, box-shadow .2s ease, background .2s;
 }
 .btn:hover { transform: translateY(-2px); }
@@ -80,7 +80,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 /* ---------- Neon ---------- */
 .neon {
-  font-family: var(--font-hand); font-size: clamp(2.6rem, 8vw, 4rem); font-weight: 700;
+  font-family: var(--font-display); font-size: clamp(2.4rem, 7vw, 3.6rem); font-weight: 300; letter-spacing: .02em;
   color: #ffe9f0; line-height: 1;
   text-shadow: 0 0 6px #ff7d8f, 0 0 18px #ff7d8f, 0 0 40px #ff4d6d;
   animation: neon-flicker 7s infinite;
@@ -184,7 +184,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 }
 .sign-face {
   position: absolute; inset: 0; display: grid; place-items: center;
-  border-radius: 8px; font-family: var(--font-hand); font-size: 1.6rem; font-weight: 700;
+  border-radius: 8px; font-family: var(--font-display); font-size: 1.15rem; font-weight: 600; letter-spacing: .04em;
   backface-visibility: hidden; box-shadow: 0 4px 10px rgba(0,0,0,.3);
 }
 .sign-closed { background: var(--paper); color: #9b3b47; }
@@ -195,7 +195,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 @keyframes sign-shake { 0%,100% { rotate: 0deg; } 20% { rotate: -14deg; } 40% { rotate: 12deg; } 60% { rotate: -8deg; } 80% { rotate: 5deg; } }
 
 .password-form { display: flex; flex-direction: column; align-items: center; gap: .7rem; width: min(320px, 86vw); }
-.password-form label { font-family: var(--font-hand); font-size: 1.5rem; color: var(--amber-soft); }
+.password-form label { font-family: var(--font-display); font-weight: 500; font-size: .85rem; letter-spacing: .2em; text-transform: uppercase; font-size: .8rem; color: var(--amber-soft); }
 .password-form input {
   width: 100%; padding: .8em 1em; border-radius: 14px; text-align: center;
   font-size: 1.1rem; letter-spacing: .15em;
@@ -278,12 +278,11 @@ button { font: inherit; color: inherit; cursor: pointer; }
   display: grid; grid-template-columns: 1fr 1.05fr; gap: clamp(1.5rem, 5vw, 4.5rem); align-items: center;
 }
 
-.hero-text .neon-wall { font-size: clamp(3rem, 6.5vw, 5rem); margin-bottom: 1.2rem; rotate: -3deg; display: inline-block; }
-.hero-text .kicker { font-family: var(--font-hand); font-size: 1.55rem; color: var(--amber-soft); margin: 0 0 .1rem; }
-.hero-text h1 { font-size: clamp(2.1rem, 4.4vw, 3.3rem); color: var(--paper); text-shadow: 0 2px 20px rgba(255,170,90,.25); }
+.hero-text .neon-wall { font-size: clamp(2.6rem, 5.5vw, 4.2rem); margin-bottom: 1.2rem; rotate: -3deg; display: inline-block; }
+.hero-text .kicker { font-family: var(--font-display); font-weight: 500; font-size: .85rem; letter-spacing: .2em; text-transform: uppercase; color: var(--amber-soft); margin: 0 0 .6rem; }
+.hero-text h1 { font-size: clamp(2.1rem, 4.4vw, 3.4rem); color: var(--paper); text-shadow: 0 2px 20px rgba(255,170,90,.25); }
 .hero-text p { font-size: 1.12rem; color: #ecdcc6; max-width: 38ch; }
 .hero-text .btn { margin-top: .4rem; }
-.hint { font-family: var(--font-hand); font-size: 1.3rem !important; color: rgba(255,213,154,.7) !important; margin: .9rem 0 0; }
 
 /* ---------- Raam ---------- */
 .window-wrap { position: relative; padding: 18px 9% 0; width: 100%; max-width: 620px; justify-self: center; }
@@ -409,7 +408,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .frame:hover { rotate: 3deg; }
 .frame { cursor: pointer; }
 .frame img { display: block; width: 100%; height: 80px; object-fit: contain; background: #e4d2b5; }
-.frame figcaption { font-family: var(--font-hand); font-size: 1.05rem; color: var(--ink); text-align: center; line-height: 1.2; margin-top: 3px; }
+.frame figcaption { font-family: var(--font-display); font-weight: 500; font-size: .78rem; color: var(--ink); text-align: center; line-height: 1.2; margin-top: 3px; }
 
 /* ---------- Tafel ---------- */
 .table { position: relative; z-index: 7; margin: 1.2rem calc(-1 * clamp(1rem, 5vw, 4rem)) 0; }
@@ -499,7 +498,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* Zwevende tekstjes */
 .floaty {
   position: fixed; z-index: 60; pointer-events: none; white-space: nowrap;
-  font-family: var(--font-hand); font-size: 1.6rem; font-weight: 700; color: var(--paper);
+  font-family: var(--font-display); font-size: 1.25rem; font-weight: 600; color: var(--paper);
   text-shadow: 0 2px 8px rgba(0,0,0,.6);
   animation: floaty 1.9s ease-out forwards;
 }
@@ -518,7 +517,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   color: rgba(255,213,154,.45); font-size: 1.1rem; letter-spacing: 1em;
 }
 .section-inner { max-width: 880px; margin: 0 auto; text-align: center; }
-.section-kicker { font-family: var(--font-hand); font-size: 1.6rem; color: var(--amber-soft); margin: 0 0 .2rem; }
+.section-kicker { font-family: var(--font-display); font-weight: 500; font-size: .85rem; letter-spacing: .2em; text-transform: uppercase; color: var(--amber-soft); margin: 0 0 .8rem; }
 .section h2 { font-size: clamp(1.7rem, 3.6vw, 2.5rem); color: var(--paper); }
 .lead { font-size: 1.1rem; color: #e6d5bf; max-width: 62ch; margin: 0 auto 2.5rem; }
 
@@ -565,7 +564,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .reel-strip { will-change: transform; }
 .reel-item {
   height: 64px; display: grid; place-items: center; padding: 0 .5rem;
-  font-family: var(--font-hand); font-size: 2rem; font-weight: 700; color: var(--rose-dark);
+  font-family: var(--font-display); font-size: 1.55rem; font-weight: 700; color: var(--rose-dark);
   line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .reel.done .reel-item:last-child { animation: winner .6s ease 2; }
@@ -625,7 +624,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   border-top: 2px dashed #c8b9a3; font-weight: 700; font-size: 1.1rem;
 }
 .receipt-total span:last-child { color: var(--rose-dark); }
-.receipt-foot { font-family: var(--font-hand); font-size: 1.5rem; text-align: center; margin: 1rem 0 0; color: var(--ink); }
+.receipt-foot { font-family: var(--font-body); font-style: italic; font-size: 1.1rem; text-align: center; margin: 1rem 0 0; color: var(--ink); }
 .receipt-small { font-size: .7rem; text-align: center; color: #8a7865; margin: .4rem 0 0; letter-spacing: .04em; }
 
 /* Gelukskoekje */
@@ -676,7 +675,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 /* Footer */
 .footer { padding: 2.5rem 1rem 6rem; text-align: center; background: #171112; color: #b9a690; border-top: 1px solid rgba(255,213,154,.08); }
-.footer-open { font-family: var(--font-hand); font-size: 1.6rem; color: var(--amber-soft); margin: 0 0 .3rem; }
+.footer-open { font-family: var(--font-display); font-weight: 400; font-size: 1.15rem; letter-spacing: .02em; color: var(--amber-soft); margin: 0 0 .3rem; }
 
 /* Geluidsknoppen */
 .sound-dock { position: fixed; right: 18px; bottom: 18px; z-index: 40; display: flex; gap: .5rem; }
@@ -759,10 +758,10 @@ button { font: inherit; color: inherit; cursor: pointer; }
   content: ""; position: absolute; inset: 8px; border-radius: 10px; border: 1.5px dashed rgba(110,70,40,.4); pointer-events: none;
 }
 .card-head { display: flex; justify-content: space-between; align-items: baseline; }
-.card-brand { font-family: var(--font-hand); font-size: 1.7rem; font-weight: 700; color: #b2384c; line-height: 1; }
+.card-brand { font-family: var(--font-display); font-size: 1.35rem; font-weight: 700; color: #b2384c; line-height: 1; }
 .card-brand span { color: #9a5a1c; }
 .card-type { font-family: var(--font-mono); font-size: .75rem; letter-spacing: .15em; text-transform: uppercase; }
-.card-name { font-family: var(--font-hand); font-size: 1.25rem; margin: .1rem 0 .8rem; opacity: .8; }
+.card-name { font-family: var(--font-body); font-style: italic; font-size: 1.05rem; margin: .1rem 0 .8rem; opacity: .8; }
 
 .stamp-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: .7rem; }
 .slot {
@@ -777,7 +776,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   position: absolute; inset: 6%; border-radius: 50%;
   display: grid; place-items: center;
   border: 3px solid rgba(190,40,60,.85); color: rgba(190,40,60,.9);
-  font-family: var(--font-hand); font-weight: 700; font-size: 1.05rem; line-height: 1;
+  font-family: var(--font-display); font-weight: 700; font-size: 1rem; line-height: 1;
   background: radial-gradient(circle, rgba(190,40,60,.08), transparent 70%);
   mask: radial-gradient(circle at 30% 40%, #000 60%, rgba(0,0,0,.75) 61%, #000 75%);
   rotate: var(--r, -8deg);
@@ -837,7 +836,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .voucher::after { right: -14px; }
 .voucher-kicker { font-family: var(--font-mono); font-size: .78rem; letter-spacing: .15em; text-transform: uppercase; color: #8a7865; margin: 0 0 .6rem; }
 .voucher-reward { font-family: var(--font-display); font-size: 1.6rem; font-weight: 700; line-height: 1.2; margin: 0 0 .5rem; color: var(--rose-dark); }
-.voucher-meta { font-family: var(--font-hand); font-size: 1.4rem; margin: 0 0 .6rem; }
+.voucher-meta { font-family: var(--font-body); font-style: italic; font-size: 1.15rem; margin: 0 0 .6rem; }
 .voucher-note { font-size: .85rem; color: #8a7865; margin: 0 0 1.2rem; }
 .voucher-actions { display: flex; justify-content: center; gap: .6rem; flex-wrap: wrap; }
 .btn-ghost { background: transparent; color: var(--ink); border: 1.5px solid #d8c8b0; }

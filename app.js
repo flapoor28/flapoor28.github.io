@@ -898,7 +898,7 @@ function setupTableItems() {
   // Kaastengels
   const snack = $("#snack");
   const sticks = [...snack.querySelectorAll(".stengel")];
-  const snackLines = ["nom!", "Mmm, kaas!", "Krokant!", "Nog eentje dan...", "Even dippen", "Heerlijk ♥", "Vers uit de frituur!"];
+  const snackLines = ["nom!", "Mmm, kaas!", "Krokant!", "Nog eentje dan...", "Even dippen", "Heerlijk ♥", "Vers uit het mandje!"];
   const milestones = {
     10: "Ehh... rustig aan",
     20: "Wie houdt dit eigenlijk bij? (ik)",
@@ -1168,7 +1168,7 @@ function setupQuote() {
 
 /* ---------- Stempelkaart ---------- */
 const REWARDS = [
-  { at: 10, text: "Een portie kaastengels", by: "Vers uit de frituur" },
+  { at: 10, text: "Een portie kaastengels", by: "Vers uit het mandje" },
   { at: 25, text: "Een lunch samen", by: "Betaald door Bassie" },
   { at: 50, text: "Een sushi-avond", by: "Geregeld door Bassie" },
   { at: 100, text: "Een 3-gangendiner", by: "Door de chef van het huis" }
