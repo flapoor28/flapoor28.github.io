@@ -254,9 +254,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .bulb::before { content: ""; position: absolute; top: -5px; left: 2px; width: 6px; height: 6px; border-radius: 2px; background: #2a201c; }
 @keyframes twinkle { 0%,100% { opacity: 1; } 50% { opacity: .55; } }
 
-.lamp { position: absolute; top: 0; left: 46%; z-index: 3; transform-origin: top center; animation: lamp-sway 7s ease-in-out infinite; }
+.lamp { position: absolute; top: 0; left: 46%; width: 90px; translate: -50% 0; z-index: 3; transform-origin: top center; animation: lamp-sway 7s ease-in-out infinite; }
 .lamp-cord { width: 2px; height: 90px; margin: 0 auto; background: #18110f; }
-.lamp-shade { width: 90px; height: 46px; margin-left: -44px; background: linear-gradient(#2c4c4f, #1f3638); border-radius: 50px 50px 6px 6px; position: relative; left: 1px; }
+.lamp-shade { width: 90px; height: 46px; background: linear-gradient(#2c4c4f, #1f3638); border-radius: 50px 50px 6px 6px; position: relative; }
 .lamp-bulb { width: 26px; height: 14px; margin: -4px auto 0; border-radius: 0 0 14px 14px; background: #fff4d0; box-shadow: 0 0 24px 8px rgba(255,210,140,.8); }
 .lamp-light {
   position: absolute; top: 136px; left: 50%; width: 560px; height: 560px; margin-left: -280px;
