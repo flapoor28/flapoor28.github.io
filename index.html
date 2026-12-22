@@ -2,159 +2,286 @@
 <html lang="nl">
 <head>
   <meta charset="UTF-8">
-  <title>Flapoor</title>
+  <title>Café Flapoor</title>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#1a1420">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>☕</text></svg>">
 
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Courier+Prime&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,700;1,9..144,400&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
 
-  <!-- Bootstrap 5 CSS -->
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
-  
-  <!-- Eigen CSS -->
   <link rel="stylesheet" href="style.css">
-  
 </head>
 <body>
 
-  <div id="login-screen" class="vh-100 d-flex align-items-center justify-content-center bg-dark text-white">
-  <div class="card p-4 shadow" style="min-width: 300px;">
-    <h4 class="mb-3 text-center">Beveiligde pagina</h4>
+<!-- ============ DE VOORDEUR (login) ============ -->
+<div id="login-screen" class="login">
+  <canvas class="rain-canvas" id="loginRain" aria-hidden="true"></canvas>
+  <div class="street-glow" aria-hidden="true"></div>
 
-    <input
-      type="password"
-      id="passwordInput"
-      class="form-control mb-3"
-      placeholder="Wachtwoord"
-    >
+  <div class="storefront">
+    <div class="neon" aria-hidden="true">Café <span>Flapoor</span></div>
 
-    <button class="btn btn-primary w-100" onclick="checkPassword()">
-      Inloggen
-    </button>
+    <div class="door-wrap">
+      <div class="door" id="door">
+        <div class="door-window">
+          <div class="door-window-glow"></div>
+        </div>
+        <div class="door-sign" id="doorSign">
+          <div class="sign-face sign-closed">Gesloten</div>
+          <div class="sign-face sign-open">Open ♥</div>
+        </div>
+        <div class="door-handle"></div>
+      </div>
+      <div class="door-inside" aria-hidden="true"></div>
+    </div>
 
-    <p id="error" class="text-danger mt-3 text-center d-none">
-      Onjuist wachtwoord
-    </p>
+    <form class="password-form" id="loginForm" autocomplete="off">
+      <label for="passwordInput">Geheime code om binnen te komen</label>
+      <input type="password" id="passwordInput" placeholder="••••••••" autocomplete="current-password" required>
+      <button type="submit" class="btn btn-amber">Kom binnen</button>
+      <p id="error" class="error" role="alert" hidden>Hmm, dat is niet de geheime code ☔</p>
+    </form>
   </div>
 </div>
 
-  <div id="site-content" class="d-none">
+<!-- ============ HET CAFÉ ============ -->
+<div id="site-content" class="site" hidden>
 
-
-<!-- Navbar -->
-<nav class="navbar navbar-expand-lg navbar-dark bg-dark">
-  <div class="container">
-    <div class="navbar-brand">
-      <img style="width:100px;" src="https://purepng.com/public/uploads/large/purepng.com-monkeymonkeyfunnyanimalwildchimpanzeeape-981524651620xnkin.png">
+  <header class="topbar">
+    <div class="brand">Café <span>Flapoor</span></div>
+    <div class="sound-controls" role="group" aria-label="Geluid">
+      <button class="chip" id="rainToggle" aria-pressed="false" title="Regen aan/uit">
+        <span aria-hidden="true">🌧️</span> <span class="chip-label">Regen</span>
+      </button>
+      <button class="chip" id="musicToggle" aria-pressed="false" title="Muziek aan/uit">
+        <span aria-hidden="true">🎶</span> <span class="chip-label">Muziek</span>
+      </button>
     </div>
-  </div>
-</nav>
+  </header>
 
-<!-- Hero -->
-<section class="hero text-white text-center">
-  <div class="container">
-    <h1 class="display-4 fw-bold" id="greeting">
-      Goedemorgen mevrouw..
-    </h1>
-    <p>Zoals je wellicht weet is het vandaag valentijnsdag! Om deze mooie dag samen te vieren heb ik een kleine verrassing voor je, klik maar raak!</p>
-    <a href="#" id="surpriseBtn" class="btn btn-primary btn-lg">Klik voor je verrassing!</a>
-  </div>
-</section>
+  <!-- Scène -->
+  <section class="scene" id="scene">
+    <div class="lamp" aria-hidden="true">
+      <div class="lamp-cord"></div>
+      <div class="lamp-shade"></div>
+      <div class="lamp-bulb"></div>
+      <div class="lamp-light"></div>
+    </div>
+    <div class="motes" id="motes" aria-hidden="true"></div>
 
-<!-- Content -->
-<section class="py-5">
-  <div class="container">
-        <h2>Bepaal hieronder direct wie er aan de bak moet...</h2>
-    <p>Zoals je weet doen wij vaak een potje steen/papier/schaar om te bepalen wie een klusje moet doen, alleen weet jij ook dat dit niet altijd in jouw voordeel werkt. Om dit meer in balans te brengen heb ik een tool gemaakt die direct één van ons 2 uitkiest.</p>
-    <a href="#" id="pickNameBtn" class="btn btn-primary btn-lg mt-1">Wie moet er aan de bak?</a>
-    
-  </div>
-</section>
-
-<section class="relationship-counter text-center py-5 bg-light">
-  <div class="container">
-    <h2 class="mb-3">Hoelang zijn we al samen? ❤️</h2>
-    <p class="fs-4" id="relationshipTimer">Laden...</p>
-    <p>Wat vliegt de tijd dan ook he...</p>
-  </div>
-</section>
-
-<section class="py-5">
-  <div class="container text-center">
-        <h2>Vrolijk jezelf wat op, en bekijk de quote van de dag.</h2>
-    <a href="#" id="quoteBtn" class="btn btn-primary btn-lg mt-3">Quote van de dag</a>
-    
-  </div>
-</section>
-    
-
-<!-- Footer -->
-<footer class="bg-dark text-white text-center py-3">
-  <p class="mb-0">© 2026 - Flapoor BV</p>
-</footer>
-
-<!-- Modal -->
-<div class="modal fade" id="nameModal" tabindex="-1" aria-labelledby="nameModalLabel" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h5 class="modal-title" id="nameModalLabel">Wie moet er aan de bak?</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Sluiten"></button>
+    <div class="scene-grid">
+      <div class="hero-text">
+        <p class="kicker">Vanavond geopend, speciaal voor jou</p>
+        <h1 id="greeting">Goedemorgen mevrouw..</h1>
+        <p id="heroIntro">Zoals je wellicht weet is het vandaag valentijnsdag! Om deze mooie dag samen te vieren heb ik een kleine verrassing voor je, klik maar raak!</p>
+        <button id="surpriseBtn" class="btn btn-rose btn-lg">
+          <span aria-hidden="true">🎁</span> Klik voor je verrassing!
+        </button>
       </div>
-      <div class="modal-body text-center fs-3 fw-bold" id="modalName">
-        <!-- Naam komt hier -->
-      </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Sluiten</button>
+
+      <div class="window-wrap">
+        <div class="window" id="cafeWindow">
+          <div class="sky" id="sky"></div>
+          <div class="moon" aria-hidden="true"></div>
+          <svg class="skyline" id="skyline" viewBox="0 0 600 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
+          <div class="bokeh" id="bokeh" aria-hidden="true"></div>
+          <canvas class="rain-canvas" id="windowRain" aria-hidden="true"></canvas>
+          <div class="glass-fog" aria-hidden="true"></div>
+          <div class="mullion mullion-v" aria-hidden="true"></div>
+          <div class="mullion mullion-h" aria-hidden="true"></div>
+        </div>
+
+        <figure class="frame" id="monkeyFrame">
+          <img src="https://purepng.com/public/uploads/large/purepng.com-monkeymonkeyfunnyanimalwildchimpanzeeape-981524651620xnkin.png" alt="De oprichter van Flapoor BV" loading="lazy">
+          <figcaption>De oprichter</figcaption>
+        </figure>
       </div>
     </div>
-  </div>
-</div>
 
-    <!-- Modal -->
-<div class="modal fade" id="quoteModal" tabindex="-1" aria-labelledby="quoteModalLabel" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h5 class="modal-title" id="quoteModalLabel">Quote van de dag</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Sluiten"></button>
-      </div>
-      <div class="modal-body text-center fs-3 fw-bold" id="modalQuote">
-        <!-- Naam komt hier -->
-      </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Sluiten</button>
+    <!-- Tafel met spulletjes -->
+    <div class="table">
+      <div class="table-items">
+
+        <div class="plant" aria-hidden="true">
+          <svg viewBox="0 0 80 110">
+            <g class="leaves">
+              <path d="M40 70 C20 60 10 40 18 22 C30 34 38 50 40 70Z" fill="#6f9a6a"/>
+              <path d="M40 70 C60 58 70 38 62 18 C50 32 42 50 40 70Z" fill="#82ad7a"/>
+              <path d="M40 72 C36 48 38 26 44 8 C50 28 46 50 40 72Z" fill="#5d8a5b"/>
+            </g>
+            <path d="M22 70 H58 L53 106 H27Z" fill="#c9774f"/>
+            <rect x="19" y="66" width="42" height="9" rx="3" fill="#d98a5f"/>
+          </svg>
+        </div>
+
+        <button class="candle" id="candle" aria-label="Kaarsje aan of uit">
+          <span class="flame" aria-hidden="true"></span>
+          <span class="candle-glow" aria-hidden="true"></span>
+          <span class="candle-body" aria-hidden="true"></span>
+        </button>
+
+        <button class="cup" id="cup" aria-label="Koffie, met liefde gezet">
+          <svg viewBox="0 0 120 130" aria-hidden="true">
+            <g class="steam">
+              <path class="s1" d="M44 48 C36 38 52 30 44 18 C38 10 48 4 46 0" />
+              <path class="s2" d="M60 48 C52 36 68 28 60 16 C54 8 64 2 62 -4" />
+              <path class="s3" d="M76 48 C68 38 84 30 76 18 C70 10 80 4 78 0" />
+            </g>
+            <path class="steam-heart" d="M60 40 C60 40 40 28 40 16 C40 8 48 4 54 8 C57 10 59 13 60 15 C61 13 63 10 66 8 C72 4 80 8 80 16 C80 28 60 40 60 40Z" />
+            <ellipse cx="60" cy="122" rx="48" ry="7" fill="#e9dccb"/>
+            <path d="M24 56 H96 L90 112 C89 118 84 121 78 121 H42 C36 121 31 118 30 112Z" fill="#f4ebe0"/>
+            <path d="M96 66 C114 66 114 98 92 98" fill="none" stroke="#f4ebe0" stroke-width="8" stroke-linecap="round"/>
+            <ellipse cx="60" cy="57" rx="36" ry="7" fill="#7a4a2e"/>
+            <path d="M60 62 C60 62 51 57 51 53 C51 50 54 49 56 50.5 C57.5 51.5 59 53 60 54 C61 53 62.5 51.5 64 50.5 C66 49 69 50 69 53 C69 57 60 62 60 62Z" fill="#e8cfae"/>
+            <path d="M30 80 H90" stroke="#ff8a98" stroke-width="5" opacity=".7"/>
+          </svg>
+        </button>
+
+        <button class="cat" id="cat" aria-label="Ollie de circuskat, aai hem maar">
+          <span class="cat-name" aria-hidden="true">Ollie</span>
+          <svg viewBox="0 0 200 120" aria-hidden="true">
+            <path class="cat-tail" d="M150 100 C185 100 192 70 176 58" fill="none" stroke="#3b3346" stroke-width="12" stroke-linecap="round"/>
+            <ellipse cx="105" cy="88" rx="62" ry="30" fill="#3b3346"/>
+            <ellipse cx="100" cy="92" rx="40" ry="18" fill="#4a4157"/>
+            <g class="cat-head">
+              <path d="M38 62 L44 32 L62 50Z" fill="#3b3346"/>
+              <path d="M82 50 L98 32 L100 64Z" fill="#3b3346"/>
+              <path d="M45 40 L48 52 L56 49Z" fill="#e79aa6"/>
+              <path d="M92 40 L88 52 L96 56Z" fill="#e79aa6"/>
+              <ellipse cx="70" cy="72" rx="34" ry="28" fill="#3b3346"/>
+              <g class="eyes-closed" stroke="#d9cfe6" stroke-width="2.5" fill="none" stroke-linecap="round">
+                <path d="M54 70 Q59 75 64 70"/>
+                <path d="M76 70 Q81 75 86 70"/>
+              </g>
+              <g class="eyes-open">
+                <ellipse cx="59" cy="70" rx="5" ry="6" fill="#f4d36b"/>
+                <ellipse cx="81" cy="70" rx="5" ry="6" fill="#f4d36b"/>
+                <ellipse cx="59" cy="71" rx="1.8" ry="4.5" fill="#1d1724"/>
+                <ellipse cx="81" cy="71" rx="1.8" ry="4.5" fill="#1d1724"/>
+              </g>
+              <path d="M67 79 L73 79 L70 83Z" fill="#e79aa6"/>
+              <g stroke="#9e93ad" stroke-width="1.4" stroke-linecap="round">
+                <path d="M50 82 L30 79"/><path d="M50 86 L31 89"/>
+                <path d="M90 82 L110 79"/><path d="M90 86 L109 89"/>
+              </g>
+            </g>
+            <ellipse cx="66" cy="110" rx="14" ry="6" fill="#4a4157"/>
+            <ellipse cx="92" cy="112" rx="14" ry="6" fill="#4a4157"/>
+          </svg>
+        </button>
+
       </div>
     </div>
-  </div>
-</div>
+  </section>
 
-    <!-- Surprise Modal -->
-<div class="modal fade" id="surpriseModal" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered">
-    <div class="modal-content text-center">
-      <div class="modal-header">
-        <h5 class="modal-title">Surprise Surprise!</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+  <!-- Wie moet er aan de bak -->
+  <section class="section section-chores" id="chores">
+    <div class="section-inner">
+      <h2>Bepaal hieronder direct wie er aan de bak moet...</h2>
+      <p class="lead">Zoals je weet doen wij vaak een potje steen/papier/schaar om te bepalen wie een klusje moet doen, alleen weet jij ook dat dit niet altijd in jouw voordeel werkt. Om dit meer in balans te brengen heb ik een tool gemaakt die direct één van ons 2 uitkiest.</p>
+
+      <div class="order-station">
+        <div class="ticket">
+          <div class="ticket-head">
+            <span>Bestelbon</span>
+            <span id="ticketNo">#001</span>
+          </div>
+          <div class="ticket-line">Klusje voor:</div>
+          <div class="reel" aria-live="polite">
+            <div class="reel-strip" id="reelStrip"><div class="reel-item">???</div></div>
+          </div>
+          <div class="ticket-foot">Geen bezwaar mogelijk</div>
+        </div>
+
+        <button id="pickNameBtn" class="bell" aria-label="Wie moet er aan de bak?">
+          <svg viewBox="0 0 120 100" aria-hidden="true">
+            <rect x="56" y="6" width="8" height="12" rx="3" fill="#caa25a"/>
+            <path d="M14 78 C14 40 34 18 60 18 C86 18 106 40 106 78Z" fill="url(#bellGrad)"/>
+            <path d="M30 60 C32 44 42 32 56 28" stroke="#fff6d8" stroke-width="5" stroke-linecap="round" fill="none" opacity=".55"/>
+            <rect x="4" y="78" width="112" height="12" rx="6" fill="#8a6a3a"/>
+            <defs>
+              <linearGradient id="bellGrad" x1="0" x2="1">
+                <stop offset="0" stop-color="#f3cf7a"/>
+                <stop offset=".55" stop-color="#d9a94e"/>
+                <stop offset="1" stop-color="#9c7432"/>
+              </linearGradient>
+            </defs>
+          </svg>
+          <span class="bell-label">Wie moet er aan de bak?</span>
+        </button>
       </div>
-      <div class="modal-body fs-4">
+    </div>
+  </section>
+
+  <!-- Relatieteller -->
+  <section class="section section-counter relationship-counter" id="counter">
+    <div class="section-inner">
+      <h2>Hoelang zijn we al samen? <span class="beat" aria-hidden="true">❤️</span></h2>
+
+      <div class="receipt">
+        <div class="receipt-head">
+          <strong>CAFÉ FLAPOOR</strong>
+          <span>Tafel voor 2 · sinds 23-07-2023 23:10</span>
+        </div>
+        <div class="receipt-big" id="relationshipTimer">Laden...</div>
+        <dl class="receipt-lines">
+          <div><dt>Samen sinds</dt><dd id="rYmd">-</dd></div>
+          <div><dt>Kopjes koffie samen</dt><dd id="rCoffee">-</dd></div>
+          <div><dt>Keer welterusten gezegd</dt><dd id="rNights">-</dd></div>
+          <div><dt>Hartslagen voor jou</dt><dd id="rBeats">-</dd></div>
+          <div><dt>Volgende jaardag over</dt><dd id="rNext">-</dd></div>
+        </dl>
+        <div class="receipt-total"><span>TOTAAL</span><span>Onbetaalbaar ♥</span></div>
+        <p class="receipt-foot">Wat vliegt de tijd dan ook he...</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Quote van de dag -->
+  <section class="section section-quote" id="quote">
+    <div class="section-inner">
+      <h2>Vrolijk jezelf wat op, en bekijk de quote van de dag.</h2>
+      <p class="lead">Elke dag een nieuw gelukskoekje. Tik erop om hem open te breken.</p>
+
+      <div class="fortune">
+        <button id="quoteBtn" class="cookie" aria-label="Quote van de dag">
+          <span class="cookie-half cookie-left" aria-hidden="true"></span>
+          <span class="cookie-half cookie-right" aria-hidden="true"></span>
+        </button>
+        <div class="fortune-paper" id="modalQuote" aria-live="polite"></div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <p class="footer-open">Elke dag open, juist als het regent</p>
+    <p class="mb-0">© 2026 - Flapoor BV</p>
+  </footer>
+
+  <!-- Verrassing -->
+  <dialog id="surpriseModal" class="dialog">
+    <div class="envelope" id="envelope">
+      <div class="env-back"></div>
+      <div class="letter">
+        <p class="letter-title">Surprise Surprise!</p>
         <p>Ik neem jou binnenkort mee uit eten!🍽️</p>
         <p>De datum en het restaurant bepalen we samen.. 😉</p>
-        <img class="w-100 rounded" src="image-dinner.jpeg">
+        <img src="image-dinner.jpeg" alt="Een gezellig gedekte tafel voor twee">
+        <button type="button" class="btn btn-rose" data-close>Perfecto!</button>
       </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-primary" data-bs-dismiss="modal">Perfecto!</button>
-      </div>
+      <div class="env-front"></div>
+      <div class="env-flap"></div>
+      <div class="env-seal" aria-hidden="true">♥</div>
     </div>
-  </div>
+    <button type="button" class="dialog-x" data-close aria-label="Sluiten">×</button>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </div>
-    
-  </div>
 
-
+<script src="app.js"></script>
 </body>
-    <!-- Bootstrap JS -->
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script> 
-
-  <!-- Eigen JS  -->
-  <script src="app.js"></script>
 </html>
